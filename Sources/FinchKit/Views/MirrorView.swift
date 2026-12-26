@@ -59,6 +59,8 @@ public struct MirrorView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
     private var ringColor: Color {
         switch appState.mirror.ringLightMode {
         case .off: .clear
@@ -102,7 +104,7 @@ public struct MirrorView: View {
                             Button {
                                 appState.mirror.resetAndRestart()
                             } label: {
-                                Text("重新连接镜头")
+                                Text(L10n.mirrorReconnect(lang))
                                     .font(.system(size: 12, weight: .bold))
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 16)
@@ -114,7 +116,7 @@ public struct MirrorView: View {
                             Button {
                                 appState.mirror.openSystemCameraSettings()
                             } label: {
-                                Text("打开系统摄像头权限")
+                                Text(L10n.mirrorOpenPermissions(lang))
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(.white.opacity(0.9))
                                     .padding(.horizontal, 14)
@@ -141,7 +143,7 @@ public struct MirrorView: View {
                 VStack {
                     Spacer()
                     HStack {
-                        Label("已启用水平镜像 · 离开本页自动关闭镜头", systemImage: "lock.shield.fill")
+                        Label(L10n.mirrorPrivacyBadge(lang), systemImage: "lock.shield.fill")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(.white.opacity(0.86))
                             .padding(.horizontal, 10)
@@ -157,7 +159,7 @@ public struct MirrorView: View {
 
             // Bottom ring light + next meeting shortcut
             HStack(spacing: 8) {
-                Text("PROLED 补光环")
+                Text(L10n.mirrorRingLight(lang))
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.75))
 
@@ -166,7 +168,7 @@ public struct MirrorView: View {
                     Button {
                         appState.mirror.ringLightMode = mode
                     } label: {
-                        Text(mode.rawValue)
+                        Text(mode.localizedTitle(in: lang))
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(selected ? .black : .white.opacity(0.85))
                             .padding(.horizontal, 12)
@@ -182,7 +184,7 @@ public struct MirrorView: View {
                     Button {
                         appState.calendar.joinMeeting(next)
                     } label: {
-                        Label("入会 · \(link.platform)", systemImage: "video.fill")
+                        Label(L10n.joinWithPlatform(link.platform, lang: lang), systemImage: "video.fill")
                             .font(.system(size: 11.5, weight: .bold))
                             .foregroundStyle(.black)
                             .padding(.horizontal, 12)

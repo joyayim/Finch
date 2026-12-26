@@ -11,6 +11,15 @@ public enum MirrorRingLightMode: String, CaseIterable, Identifiable, Sendable {
     case cool = "冷光"
 
     public var id: String { rawValue }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .off: L10n.mirrorOff(lang)
+        case .natural: L10n.mirrorNatural(lang)
+        case .warm: L10n.mirrorWarm(lang)
+        case .cool: L10n.mirrorCool(lang)
+        }
+    }
 }
 
 public struct PrompterDocument: Identifiable, Codable, Equatable, Sendable {
@@ -104,7 +113,7 @@ public final class PrompterService {
 
     public func createNewDocument(title: String? = nil, body: String = "") {
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let docTitle = trimmed.isEmpty ? "讲稿 \(documents.count + 1)" : trimmed
+        let docTitle = trimmed.isEmpty ? L10n.scriptNumber(documents.count + 1, lang: L10n.currentLanguage) : trimmed
         let doc = PrompterDocument(title: docTitle, body: body)
         documents.append(doc)
         selectedDocumentID = doc.id
@@ -133,7 +142,7 @@ public final class PrompterService {
             scriptText = text
         } else {
             let firstLine = text.components(separatedBy: .newlines).first?.trimmingCharacters(in: .whitespaces) ?? ""
-            let title = firstLine.isEmpty ? "剪贴板讲稿" : String(firstLine.prefix(16))
+            let title = firstLine.isEmpty ? L10n.prompterClipboardScriptTitle(L10n.currentLanguage) : String(firstLine.prefix(16))
             createNewDocument(title: title, body: text)
         }
         isEditing = false
@@ -142,7 +151,7 @@ public final class PrompterService {
 
     public func importDocumentFromOpenPanel() {
         let panel = NSOpenPanel()
-        panel.title = "导入本地提词文稿"
+        panel.title = L10n.prompterOpenPanelTitle(L10n.currentLanguage)
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -238,19 +247,20 @@ public final class PrompterService {
     }
 
     public func startVoiceTracking() {
+        let lang = L10n.currentLanguage
         let status = AVCaptureDevice.authorizationStatus(for: .audio)
         if status == .denied || status == .restricted {
-            voiceStatusText = "模拟跟随（无麦克风权限）"
+            voiceStatusText = L10n.prompterVoiceNoMicPerm(lang)
             return
         }
         if status == .notDetermined {
-            voiceStatusText = "请求麦克风权限中"
+            voiceStatusText = L10n.prompterVoiceRequesting(lang)
             AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
                 Task { @MainActor in
                     if granted {
                         self?.attachAudioTap()
                     } else {
-                        self?.voiceStatusText = "模拟跟随"
+                        self?.voiceStatusText = L10n.prompterVoiceNoMicPerm(L10n.currentLanguage)
                     }
                 }
             }
@@ -265,7 +275,7 @@ public final class PrompterService {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
-            voiceStatusText = "未检测到麦克风"
+            voiceStatusText = L10n.prompterVoiceNoMic(L10n.currentLanguage)
             return
         }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
@@ -287,9 +297,9 @@ public final class PrompterService {
         do {
             try engine.start()
             self.audioEngine = engine
-            self.voiceStatusText = "正在跟随人声"
+            self.voiceStatusText = L10n.prompterVoiceActive(L10n.currentLanguage)
         } catch {
-            self.voiceStatusText = "音频启动失败"
+            self.voiceStatusText = L10n.prompterVoiceError(L10n.currentLanguage)
         }
     }
 
@@ -301,7 +311,7 @@ public final class PrompterService {
         }
         micLevel = 0
         if !voiceFollowEnabled {
-            voiceStatusText = "未开启"
+            voiceStatusText = L10n.prompterVoiceOff(L10n.currentLanguage)
         }
     }
 
@@ -337,13 +347,50 @@ public final class PrompterService {
     }
 }
 
+private enum MirrorStatusState: Equatable {
+    case idle
+    case connecting
+    case requesting
+    case denied
+    case requestDenied
+    case unavailable
+    case closedPrivacy
+    case reconnecting
+    case running
+    case noFrontCamera
+    case failedStart
+    case cameraError(String)
+    case runtimeError(String)
+
+    func localizedMessage(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .idle: L10n.mirrorStatusIdle(lang)
+        case .connecting: L10n.mirrorStatusConnecting(lang)
+        case .requesting: L10n.mirrorStatusRequesting(lang)
+        case .denied: L10n.mirrorStatusDenied(lang)
+        case .requestDenied: L10n.mirrorStatusRequestDenied(lang)
+        case .unavailable: L10n.mirrorStatusUnavailable(lang)
+        case .closedPrivacy: L10n.mirrorStatusClosedPrivacy(lang)
+        case .reconnecting: L10n.mirrorStatusReconnecting(lang)
+        case .running: L10n.mirrorStatusRunning(lang)
+        case .noFrontCamera: L10n.mirrorStatusNoFront(lang)
+        case .failedStart: L10n.mirrorStatusFailedStart(lang)
+        case .cameraError(let detail): L10n.mirrorCameraError(detail, lang: lang)
+        case .runtimeError(let detail): L10n.mirrorRuntimeError(detail, lang: lang)
+        }
+    }
+}
+
 @MainActor
 @Observable
 public final class MirrorCameraService {
     public var ringLightMode: MirrorRingLightMode = .natural
     public var isRunning: Bool = false
     public var hasRuntimeError: Bool = false
-    public var statusMessage: String = "未启用"
+    private var statusState: MirrorStatusState = .idle
+    public var statusMessage: String {
+        statusState.localizedMessage(in: L10n.currentLanguage)
+    }
     public var permissionGranted: Bool = false
 
     public let session = AVCaptureSession()
@@ -364,12 +411,12 @@ public final class MirrorCameraService {
             queue: .main
         ) { [weak self] notification in
             let err = notification.userInfo?[AVCaptureSessionErrorKey] as? NSError
-            let reason = err.map { "\($0.localizedDescription) (\($0.code))" } ?? "未知错误"
+            let reason = err.map { "\($0.localizedDescription) (\($0.code))" } ?? "Unknown"
             Task { @MainActor in
                 guard let self else { return }
                 self.hasRuntimeError = true
                 self.isRunning = false
-                self.statusMessage = "摄像头启动异常：\(reason)"
+                self.statusState = .runtimeError(reason)
             }
         }
     }
@@ -393,12 +440,12 @@ public final class MirrorCameraService {
         case .authorized:
             permissionGranted = true
             hasRuntimeError = false
-            statusMessage = "正在连接前置镜头…"
+            statusState = .connecting
             configureAndStart()
         case .notDetermined:
             guard !isRequestingPermission else { return }
             isRequestingPermission = true
-            statusMessage = "正在请求摄像头权限…"
+            statusState = .requesting
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
                 Task { @MainActor in
                     guard let self else { return }
@@ -406,21 +453,21 @@ public final class MirrorCameraService {
                     self.permissionGranted = granted
                     if granted {
                         self.hasRuntimeError = false
-                        self.statusMessage = "正在连接前置镜头…"
+                        self.statusState = .connecting
                         self.configureAndStart()
                     } else {
-                        self.statusMessage = "请在系统设置中允许访问摄像头"
+                        self.statusState = .requestDenied
                     }
                 }
             }
         case .denied, .restricted:
             permissionGranted = false
             hasRuntimeError = false
-            statusMessage = "摄像头权限未开启"
+            statusState = .denied
         @unknown default:
             permissionGranted = false
             hasRuntimeError = true
-            statusMessage = "摄像头不可用"
+            statusState = .unavailable
         }
     }
 
@@ -433,13 +480,13 @@ public final class MirrorCameraService {
             }
         }
         isRunning = false
-        statusMessage = "已关闭摄像头（保护隐私）"
+        statusState = .closedPrivacy
     }
 
     public func resetAndRestart() {
         hasRuntimeError = false
         isRunning = false
-        statusMessage = "正在重新连接镜头…"
+        statusState = .reconnecting
         let capSession = self.session
         sessionQueue.async { [weak self] in
             if capSession.isRunning {
@@ -496,12 +543,12 @@ public final class MirrorCameraService {
                 capSession.commitConfiguration()
 
                 if count == 0 {
-                    let message = captureErrorMessage.map { "无法打开摄像头：\($0)" } ?? "未检测到可用前置摄像头"
+                    let errState: MirrorStatusState = captureErrorMessage.map { .cameraError($0) } ?? .noFrontCamera
                     Task { @MainActor in
                         guard let self else { return }
                         self.hasRuntimeError = true
                         self.isRunning = false
-                        self.statusMessage = message
+                        self.statusState = errState
                     }
                     return
                 }
@@ -521,7 +568,7 @@ public final class MirrorCameraService {
                 }
                 self.hasRuntimeError = !running || inputCount != 1
                 self.isRunning = running && inputCount == 1
-                self.statusMessage = self.isRunning ? "实时镜像已开启" : "摄像头未能启动，请点击重试或检查系统权限"
+                self.statusState = self.isRunning ? .running : .failedStart
             }
         }
     }

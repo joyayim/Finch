@@ -33,13 +33,24 @@ private struct PersistedWidgetsState: Codable {
     var noteText: String
 }
 
+public enum PomodoroPresetMode: String, Sendable {
+    case focus
+    case rest
+}
+
 @MainActor
 @Observable
 public final class WidgetsAndShortcutsService {
     // Pomodoro state
     public var pomodoroRemaining: TimeInterval = 25 * 60
     public var pomodoroDuration: TimeInterval = 25 * 60
-    public var pomodoroModeLabel: String = "专注"
+    public var pomodoroMode: PomodoroPresetMode = .focus
+    public var pomodoroModeLabel: String {
+        switch pomodoroMode {
+        case .focus: L10n.nookFocus(L10n.currentLanguage)
+        case .rest: L10n.nookBreak(L10n.currentLanguage)
+        }
+    }
     public var isPomodoroRunning: Bool = false
 
     // To-do & notes state
@@ -101,19 +112,26 @@ public final class WidgetsAndShortcutsService {
         timer = nil
     }
 
-    public func startPomodoroPreset(minutes: Int, label: String) {
+    public func startPomodoroPreset(minutes: Int, mode: PomodoroPresetMode) {
         pomodoroDuration = TimeInterval(minutes * 60)
         pomodoroRemaining = pomodoroDuration
-        pomodoroModeLabel = label
+        pomodoroMode = mode
         isPomodoroRunning = true
         ensureTimer()
+        let lang = L10n.currentLanguage
         onToast?(IslandToast(
-            title: "已开启「\(label)」· \(minutes) 分钟",
-            subtitle: "倒计时已钉在灵动岛右侧",
+            title: L10n.startedPomodoroTitle(pomodoroModeLabel, minutes: minutes, lang: lang),
+            subtitle: L10n.toastPomodoroPinned(lang),
             iconName: "timer",
             accentHex: "#F59E0B",
             duration: 2.2
         ))
+    }
+
+    public func startPomodoroPreset(minutes: Int, label: String) {
+        let lower = label.lowercased()
+        let mode: PomodoroPresetMode = (lower.contains("rest") || lower.contains("break") || label.contains("休") || label.contains("憩")) ? .rest : .focus
+        startPomodoroPreset(minutes: minutes, mode: mode)
     }
 
     public func togglePomodoro() {
@@ -149,9 +167,10 @@ public final class WidgetsAndShortcutsService {
             isPomodoroRunning = false
             timer?.invalidate()
             timer = nil
+            let lang = L10n.currentLanguage
             onToast?(IslandToast(
-                title: "「\(pomodoroModeLabel)」时间到！",
-                subtitle: "轻触灵动岛休息一下",
+                title: L10n.finishedPomodoroTitle(pomodoroModeLabel, lang: lang),
+                subtitle: L10n.toastPomodoroDoneSub(lang),
                 iconName: "bell.and.waves.left.and.right.fill",
                 accentHex: "#34D399",
                 duration: 4.0
@@ -183,9 +202,10 @@ public final class WidgetsAndShortcutsService {
         do {
             let granted = try await eventStore.requestFullAccessToReminders()
             guard granted else {
+                let lang = L10n.currentLanguage
                 onToast?(IslandToast(
-                    title: "未获得提醒事项权限",
-                    subtitle: "可在系统设置 → 隐私与安全性中开启",
+                    title: L10n.toastRemindersDenied(lang),
+                    subtitle: L10n.toastRemindersDeniedSub(lang),
                     iconName: "exclamationmark.triangle.fill",
                     accentHex: "#F59E0B",
                     duration: 2.8
@@ -214,16 +234,18 @@ public final class WidgetsAndShortcutsService {
                 added += 1
             }
 
+            let lang = L10n.currentLanguage
             onToast?(IslandToast(
-                title: added > 0 ? "已同步 \(added) 条系统提醒" : "系统提醒已是最新",
-                subtitle: "来源：macOS 提醒事项",
+                title: added > 0 ? L10n.syncedRemindersCount(added, lang: lang) : L10n.toastRemindersUpToDate(lang),
+                subtitle: L10n.toastRemindersSource(lang),
                 iconName: "checklist",
                 accentHex: "#34D399",
                 duration: 2.4
             ))
         } catch {
+            let lang = L10n.currentLanguage
             onToast?(IslandToast(
-                title: "同步提醒失败",
+                title: L10n.toastRemindersFailed(lang),
                 subtitle: error.localizedDescription,
                 iconName: "xmark.octagon.fill",
                 accentHex: "#FB7185",
@@ -266,7 +288,7 @@ public final class WidgetsAndShortcutsService {
 
     public func runSystemShortcut(named name: String) {
         onToast?(IslandToast(
-            title: "正在运行快捷指令",
+            title: L10n.toastRunningShortcut(L10n.currentLanguage),
             subtitle: name,
             iconName: "command",
             accentHex: "#A78BFA",

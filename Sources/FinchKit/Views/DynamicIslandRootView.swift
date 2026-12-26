@@ -7,96 +7,144 @@ public struct DynamicIslandRootView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
+    private var bloomAnchor: UnitPoint {
+        switch appState.lastExpansionAnchorSide {
+        case .left: UnitPoint(x: 0.38, y: 0.0)
+        case .right: UnitPoint(x: 0.62, y: 0.0)
+        case nil: .top
+        }
+    }
+
     public var body: some View {
         ZStack(alignment: .top) {
             Color.clear
 
-            if (appState.expansionMode == .compact || appState.expansionMode == .peek) && !appState.isFileDragHovering {
+            if !appState.isFileDragHovering {
+                let isExpanded = appState.expansionMode == .expanded
+                let isCompactHovering = appState.expansionMode == .compact && appState.isPointerHoveringIsland
+
                 // Compact companion pill / merged wings stays aligned with MacBook's native Dynamic Island (y = 5..41 pt)
                 CompactIslandView(appState: appState)
                     .contextMenu { contextMenuItems }
                     .padding(.top, appState.effectiveTopMargin)
+                    .opacity(isExpanded ? 0.0 : (appState.expansionMode == .peek ? 0.96 : 1.0))
+                    .scaleEffect(
+                        x: isExpanded ? 0.92 : (isCompactHovering ? 1.025 : 1.0),
+                        y: isExpanded ? 0.82 : (isCompactHovering ? 1.02 : 1.0),
+                        anchor: .top
+                    )
+                    .offset(
+                        x: isExpanded ? 0 : appState.hoverParallaxOffset.width * 0.65,
+                        y: isExpanded ? 10 : appState.hoverParallaxOffset.height * 0.45
+                    )
+                    .allowsHitTesting(!isExpanded)
+                    .animation(.spring(response: 0.34, dampingFraction: 0.80), value: appState.expansionMode)
+                    .animation(.interactiveSpring(response: 0.22, dampingFraction: 0.76), value: appState.isPointerHoveringIsland)
 
-                if appState.expansionMode == .compact {
-                    // Subtle 136×7.5 pt pull-down touch/hover trigger strip strictly below native island
-                    Color.clear
-                        .frame(width: 136, height: 7.5)
-                        .contentShape(Rectangle())
-                        .onTapGesture { appState.expand(pinned: true) }
-                        .gesture(pullDownGesture)
-                        .padding(.top, 41.5)
+                if appState.expansionMode == .compact && appState.isUsingVirtualIsland {
+                    // Center pull-down sensor is ONLY shown for virtual islands (never steals clicks below macOS native Dynamic Island)
+                    ZStack {
+                        Color.clear
+                        Capsule(style: .continuous)
+                            .fill(Color.white.opacity(appState.isPointerHoveringPullSensor ? 0.38 : 0.0))
+                            .frame(width: appState.isPointerHoveringPullSensor ? 48 : 24, height: 3)
+                            .animation(.interactiveSpring(response: 0.22, dampingFraction: 0.74), value: appState.isPointerHoveringPullSensor)
+                    }
+                    .frame(width: 136, height: 7.5)
+                    .contentShape(Rectangle())
+                    .onTapGesture { appState.expand(pinned: true) }
+                    .gesture(pullDownGesture)
+                    .padding(.top, 41.5)
                 }
             }
 
             if appState.isFileDragHovering && appState.expansionMode == .compact {
                 CompactIslandView(appState: appState)
                     .padding(.top, appState.expandedTopOffset)
-            } else if appState.expansionMode == .peek {
-                PeekIslandView(appState: appState)
-                    .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .onTapGesture {
-                        appState.expandFromActivePeek()
-                    }
-                    .gesture(verticalCollapseGesture)
-                    .contextMenu { contextMenuItems }
-                    .padding(.top, appState.expandedTopOffset)
-                    .offset(
-                        x: appState.dragStretchOffset.width * 0.14,
-                        y: max(0, appState.dragStretchOffset.height * 0.25)
-                    )
-                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
-            } else if appState.expansionMode == .expanded {
-                // Expanded NotchNook Pro 2.0: drops cleanly BELOW macOS 45pt Menu Bar (y = 49 pt)
-                // with detached floating bottom pill navigation dock (Image 1!)
+            } else if appState.expansionMode == .peek || appState.expansionMode == .expanded {
+                // Unified Single-Shell Liquid Bloom container (Peek <-> Expanded morph seamlessly in-place!)
                 VStack(spacing: 10) {
-                    expandedCard
-                    floatingBottomDock
+                    morphingIslandShell
+                    if appState.expansionMode == .expanded {
+                        floatingBottomDock
+                            .transition(
+                                .asymmetric(
+                                    insertion: .offset(y: -14).combined(with: .scale(scale: 0.88, anchor: .top)).combined(with: .opacity),
+                                    removal: .offset(y: -10).combined(with: .scale(scale: 0.90, anchor: .top)).combined(with: .opacity)
+                                )
+                            )
+                    }
                 }
                 .gesture(verticalCollapseGesture)
                 .contextMenu { contextMenuItems }
                 .padding(.top, appState.expandedTopOffset)
                 .offset(
-                    x: appState.dragStretchOffset.width * 0.14,
-                    y: max(-18, appState.dragStretchOffset.height * 0.22)
+                    x: appState.dragStretchOffset.width * 0.14 + appState.hoverParallaxOffset.width * 0.45,
+                    y: max(-18, appState.dragStretchOffset.height * 0.22 + appState.hoverParallaxOffset.height * 0.35)
+                )
+                .transition(
+                    .asymmetric(
+                        insertion: .offset(y: -32).combined(with: .scale(scale: 0.38, anchor: bloomAnchor)).combined(with: .opacity),
+                        removal: .offset(y: -28).combined(with: .scale(scale: 0.36, anchor: bloomAnchor)).combined(with: .opacity)
+                    )
                 )
             }
         }
         .frame(width: AppState.canvasSize.width, height: AppState.canvasSize.height, alignment: .top)
         .environment(\.colorScheme, .dark)
         .ignoresSafeArea()
+        .animation(.spring(response: 0.38, dampingFraction: 0.80, blendDuration: 0.14), value: appState.expansionMode)
     }
 
-    // Pure content card — zero top menu bar overlap, zero top tab bar!
-    private var expandedCard: some View {
+    // Unified persistent morphing card container for both Peek and Expanded modes
+    private var morphingIslandShell: some View {
         let size = appState.currentIslandSize()
         return Group {
-            switch appState.selectedTab {
-            case .nook:
-                NookWorkspaceView(appState: appState)
-            case .lyrics:
-                LyricsStudioView(appState: appState)
-            case .calendar:
-                CalendarAgendaView(appState: appState)
-            case .tray:
-                TrayAndClipboardView(appState: appState)
-            case .prompter:
-                PrompterView(appState: appState)
-            case .widgets:
-                WidgetsBentoView(appState: appState)
-            case .agents:
-                AIAgentsView(appState: appState)
-            case .mirror:
-                MirrorView(appState: appState)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
+            if appState.expansionMode == .peek {
+                PeekIslandView(appState: appState, showsBackground: false)
+                    .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .onTapGesture {
+                        appState.expandFromActivePeek()
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            } else {
+                expandedTabContent
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
             }
         }
         .frame(width: size.width, height: size.height)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .background(IslandMaterialBackground(theme: appState.materialTheme, cornerRadius: 28))
         .simultaneousGesture(horizontalTabSwipeGesture)
-        .animation(.spring(response: 0.38, dampingFraction: 0.84), value: appState.selectedTab)
-        .animation(.spring(response: 0.36, dampingFraction: 0.84), value: appState.lyricsImmersiveMode)
+        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: appState.selectedTab)
+        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: appState.lyricsImmersiveMode)
+        .animation(.spring(response: 0.36, dampingFraction: 0.80), value: appState.expansionMode)
+    }
+
+    @ViewBuilder
+    private var expandedTabContent: some View {
+        switch appState.selectedTab {
+        case .nook:
+            NookWorkspaceView(appState: appState)
+        case .lyrics:
+            LyricsStudioView(appState: appState)
+        case .calendar:
+            CalendarAgendaView(appState: appState)
+        case .tray:
+            TrayAndClipboardView(appState: appState)
+        case .prompter:
+            PrompterView(appState: appState)
+        case .widgets:
+            WidgetsBentoView(appState: appState)
+        case .agents:
+            AIAgentsView(appState: appState)
+        case .mirror:
+            MirrorView(appState: appState)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+        }
     }
 
     // Detached Floating Bottom Pill Navigation Dock (exact replica of NotchNook Pro 2.0 Image 1!)
@@ -112,17 +160,19 @@ public struct DynamicIslandRootView: View {
                 .padding(.horizontal, 4)
 
             // Quick Mirror button
-            Button {
-                appState.selectTab(.mirror)
-            } label: {
-                Image(systemName: IslandTab.mirror.iconName)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(appState.selectedTab == .mirror ? Color(hex: "#34D399") : .white.opacity(0.76))
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(appState.selectedTab == .mirror ? Color.white.opacity(0.20) : Color.clear))
+            if appState.showMirrorInDock {
+                Button {
+                    appState.selectTab(.mirror)
+                } label: {
+                    Image(systemName: IslandTab.mirror.iconName)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(appState.selectedTab == .mirror ? Color(hex: "#34D399") : .white.opacity(0.76))
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(appState.selectedTab == .mirror ? Color.white.opacity(0.20) : Color.clear))
+                }
+                .buttonStyle(.plain)
+                .help(L10n.tabMirror(lang))
             }
-            .buttonStyle(.plain)
-            .help("镜子")
 
             // Collapse button
             Button {
@@ -135,7 +185,7 @@ public struct DynamicIslandRootView: View {
                     .background(Circle().fill(Color.white.opacity(0.08)))
             }
             .buttonStyle(.plain)
-            .help("收起")
+            .help(L10n.actionCollapse(lang))
         }
         .padding(.horizontal, 8)
         .frame(width: 436, height: 42)
@@ -162,7 +212,7 @@ public struct DynamicIslandRootView: View {
                     }
                 }
                 if selected {
-                    Text(tab.rawValue)
+                    Text(tab.localizedTitle(in: lang))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -178,13 +228,14 @@ public struct DynamicIslandRootView: View {
             .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
-        .help(tab.rawValue)
+        .help(tab.localizedTitle(in: lang))
         .animation(.spring(response: 0.30, dampingFraction: 0.82), value: selected)
     }
 
     private var pullDownGesture: some Gesture {
         DragGesture(minimumDistance: 6)
             .onEnded { value in
+                guard appState.pullDownToExpandEnabled else { return }
                 if value.translation.height > 14 {
                     appState.expand(pinned: true)
                 }
@@ -194,11 +245,13 @@ public struct DynamicIslandRootView: View {
     private var verticalCollapseGesture: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
+                guard appState.swipeUpToCollapseEnabled else { return }
                 if value.translation.height < 0 {
                     appState.dragStretchOffset = CGSize(width: 0, height: max(-30, value.translation.height * 0.45))
                 }
             }
             .onEnded { value in
+                guard appState.swipeUpToCollapseEnabled else { return }
                 let dy = value.translation.height
                 let dx = value.translation.width
                 withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
@@ -213,6 +266,7 @@ public struct DynamicIslandRootView: View {
     private var horizontalTabSwipeGesture: some Gesture {
         DragGesture(minimumDistance: 24)
             .onEnded { value in
+                guard appState.horizontalSwipeTabsEnabled else { return }
                 let dx = value.translation.width
                 let dy = value.translation.height
                 guard abs(dx) > 52 && abs(dx) > abs(dy) * 1.45 else { return }
@@ -222,45 +276,58 @@ public struct DynamicIslandRootView: View {
 
     @ViewBuilder
     private var contextMenuItems: some View {
-        Button(appState.expansionMode == .expanded ? "收起 Finch" : "展开 Finch") {
+        Button(appState.expansionMode == .expanded ? L10n.menuCollapseFinch(lang) : L10n.menuExpandFinch(lang)) {
             appState.toggleExpand()
         }
         Divider()
-        Menu("视觉材质") {
+        Menu(L10n.menuVisualMaterial(lang)) {
             ForEach(MaterialTheme.allCases) { theme in
                 Button {
                     appState.materialTheme = theme
                 } label: {
                     if appState.materialTheme == theme {
-                        Label(theme.rawValue, systemImage: "checkmark")
+                        Label(theme.localizedTitle(in: lang), systemImage: "checkmark")
                     } else {
-                        Text(theme.rawValue)
+                        Text(theme.localizedTitle(in: lang))
                     }
                 }
             }
         }
-        Menu("收起态样式") {
+        Menu(L10n.menuCompactStyle(lang)) {
             ForEach(CompactStyle.allCases) { style in
                 Button {
                     appState.compactStyle = style
                 } label: {
                     if appState.compactStyle == style {
-                        Label(style.rawValue, systemImage: "checkmark")
+                        Label(style.localizedTitle(in: lang), systemImage: "checkmark")
                     } else {
-                        Text(style.rawValue)
+                        Text(style.localizedTitle(in: lang))
                     }
                 }
             }
         }
-        Menu("演示实时活动") {
-            Button("模拟 Claude Code 审批") { appState.triggerDemoApproval() }
-            Button("模拟会议入会提醒") { appState.triggerDemoMeetingPeek() }
-            Button("模拟文件收纳提醒") { appState.triggerDemoFileToast() }
+        Menu(L10n.languageLabel(lang)) {
+            ForEach(AppLanguage.allCases) { option in
+                Button {
+                    appState.appLanguage = option
+                } label: {
+                    if appState.appLanguage == option {
+                        Label(option.displayName(in: lang), systemImage: "checkmark")
+                    } else {
+                        Text(option.displayName(in: lang))
+                    }
+                }
+            }
         }
-        Toggle("锁定展开状态", isOn: $appState.isLockedOpen)
-        Toggle("鼠标悬停自动预览", isOn: $appState.hoverToOpenEnabled)
+        Menu(L10n.menuDemoActivitiesShort(lang)) {
+            Button(L10n.menuDemoApproval(lang)) { appState.triggerDemoApproval() }
+            Button(L10n.menuDemoMeeting(lang)) { appState.triggerDemoMeetingPeek() }
+            Button(L10n.menuDemoFile(lang)) { appState.triggerDemoFileToast() }
+        }
+        Toggle(L10n.menuLockOpen(lang), isOn: $appState.isLockedOpen)
+        Toggle(L10n.menuHoverPreview(lang), isOn: $appState.hoverToOpenEnabled)
         Divider()
-        Button("Finch 设置…") { appState.onOpenSettings?() }
-        Button("退出 Finch") { appState.onQuitApp?() }
+        Button(L10n.menuSettings(lang)) { appState.onOpenSettings?() }
+        Button(L10n.menuQuit(lang)) { appState.onQuitApp?() }
     }
 }

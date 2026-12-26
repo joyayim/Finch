@@ -141,6 +141,7 @@ public final class IslandPanelController {
 
     private var globalMouseMoveMonitor: Any?
     private var localMouseMoveMonitor: Any?
+    private var localMouseDownMonitor: Any?
     private var globalMouseDownMonitor: Any?
     private var globalDragMonitor: Any?
     private var localKeyMonitor: Any?
@@ -151,6 +152,8 @@ public final class IslandPanelController {
     private var dragEndResetTask: Task<Void, Never>?
     private var lastDragChangeCount: Int = NSPasteboard(name: .drag).changeCount
     private var dragSamples: [(time: TimeInterval, x: CGFloat)] = []
+    private var pointerEnteredExpandedBody: Bool = false
+    private var lastPointerSample: (time: TimeInterval, point: CGPoint)?
 
     public init(appState: AppState, rootView: AnyView) {
         self.appState = appState
@@ -214,7 +217,43 @@ public final class IslandPanelController {
 
         panel.contentView = host
         repositionPanel()
+        applyWindowBehavior()
+        syncPanelLevel()
+        appState.onWindowBehaviorChanged = { [weak self] in
+            self?.applyWindowBehavior()
+            self?.syncPanelLevel()
+        }
         installMonitors()
+    }
+
+    public func syncPanelLevel() {
+        let baseStatus = Int(CGWindowLevelForKey(.statusWindow))
+        if appState.expansionMode == .compact && !appState.isFileDragHovering {
+            // Stay at or below MenuBarAgent (layer 26) so Apple's native Dynamic Island always draws above compact wings
+            panel.level = NSWindow.Level(rawValue: baseStatus)
+        } else {
+            // Expanded workspace & floating dock sit below the 45pt menu bar, above desktop windows
+            panel.level = NSWindow.Level(rawValue: baseStatus + 2)
+        }
+    }
+
+    public func applyWindowBehavior() {
+        let shouldShowInFullscreen: Bool
+        switch appState.fullscreenBehavior {
+        case .allScreens:
+            shouldShowInFullscreen = true
+        case .notchedScreensOnly:
+            shouldShowInFullscreen = appState.metrics.isDynamicIslandCutout
+                || appState.metrics.menuBarHeight >= 37
+                || appState.virtualIslandEnabled
+        case .never:
+            shouldShowInFullscreen = false
+        }
+        var behavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        if shouldShowInFullscreen {
+            behavior.insert(.fullScreenAuxiliary)
+        }
+        panel.collectionBehavior = behavior
     }
 
     public func show() {
@@ -232,6 +271,7 @@ public final class IslandPanelController {
         dragEndResetTask?.cancel()
         if let m = globalMouseMoveMonitor { NSEvent.removeMonitor(m) }
         if let m = localMouseMoveMonitor { NSEvent.removeMonitor(m) }
+        if let m = localMouseDownMonitor { NSEvent.removeMonitor(m) }
         if let m = globalMouseDownMonitor { NSEvent.removeMonitor(m) }
         if let m = globalDragMonitor { NSEvent.removeMonitor(m) }
         if let m = localKeyMonitor { NSEvent.removeMonitor(m) }
@@ -285,6 +325,13 @@ public final class IslandPanelController {
             return event
         }
 
+        localMouseDownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
+            Task { @MainActor in
+                self?.appState.lastInteractionWasDirectTouch = false
+            }
+            return event
+        }
+
         globalMouseDownMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             Task { @MainActor in self?.handleGlobalPointerDown() }
         }
@@ -304,48 +351,153 @@ public final class IslandPanelController {
 
     private func handlePointerMoved() {
         let mouseLoc = NSEvent.mouseLocation
-        let inside = isPointInsideFinch(mouseLoc, padding: 8)
-        appState.isPointerHoveringIsland = inside
+        let now = ProcessInfo.processInfo.systemUptime
+        var pointerSpeed: CGFloat = 0
+        if let prev = lastPointerSample {
+            let dt = now - prev.time
+            if dt > 0.002 && dt < 0.25 {
+                let dx = mouseLoc.x - prev.point.x
+                let dy = mouseLoc.y - prev.point.y
+                pointerSpeed = hypot(dx, dy) / CGFloat(dt)
+            }
+        }
+        lastPointerSample = (now, mouseLoc)
 
         let canvasPoint = CGPoint(
             x: mouseLoc.x - panel.frame.minX,
             y: panel.frame.maxY - mouseLoc.y
         )
-        let exclusion = appState.nativeIslandExclusionRect(in: AppState.canvasSize)
+        let centerHalfWidth = appState.effectiveClearanceWidth / 2.0 + 4.0
+        let inNativeIsland = appState.isCanvasPointInNativeIsland(canvasPoint)
+            || (!appState.isUsingVirtualIsland && canvasPoint.y <= 43.0 && abs(canvasPoint.x - AppState.canvasSize.width / 2.0) <= centerHalfWidth)
+        let inNativePopoverZone = !appState.isUsingVirtualIsland
+            && abs(canvasPoint.x - AppState.canvasSize.width / 2.0) <= 185.0
+            && canvasPoint.y <= 260.0
 
-        if inside {
-            if (appState.expansionMode == .compact || appState.expansionMode == .peek),
-               canvasPoint.y <= 44.0,
-               !exclusion.contains(canvasPoint) {
-                if canvasPoint.x < AppState.canvasSize.width / 2.0 {
-                    appState.previewWingOnHover(.left)
-                } else if canvasPoint.x > AppState.canvasSize.width / 2.0 {
-                    appState.previewWingOnHover(.right)
+        // Coordinated Native Dynamic Island ownership: immediately yield when hovering/controlling Apple's native island
+        if inNativeIsland {
+            hoverOpenTask?.cancel()
+            hoverOpenTask = nil
+            appState.hoveredCompactWing = nil
+            appState.isPointerHoveringIsland = false
+            appState.isPointerHoveringPullSensor = false
+            if !appState.isInteractingWithNativeIsland {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.80)) {
+                    appState.isInteractingWithNativeIsland = true
+                    appState.hoverParallaxOffset = .zero
                 }
             }
+            if appState.expansionMode != .compact && !appState.isLockedOpen {
+                appState.collapse(clearPin: true)
+            }
+            syncPanelLevel()
+            return
+        } else if appState.isInteractingWithNativeIsland {
+            if inNativePopoverZone {
+                hoverOpenTask?.cancel()
+                hoverOpenTask = nil
+                appState.isPointerHoveringIsland = false
+                return
+            } else {
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
+                    appState.isInteractingWithNativeIsland = false
+                }
+            }
+        }
+
+        syncPanelLevel()
+        let inside = appState.isCanvasPointInHoverKeepAliveZone(canvasPoint)
+        let wasHovering = appState.isPointerHoveringIsland
+        appState.isPointerHoveringIsland = inside
+        appState.isPointerHoveringPullSensor = appState.isUsingVirtualIsland
+            && !inNativeIsland
+            && appState.pullDownSensorRect().insetBy(dx: -8, dy: -4).contains(canvasPoint)
+
+        if appState.expansionMode == .compact {
+            pointerEnteredExpandedBody = false
+        } else if appState.currentIslandCanvasFrame().insetBy(dx: -8, dy: -8).contains(canvasPoint) {
+            pointerEnteredExpandedBody = true
+        }
+
+        let isTypingInIsland = panel.isKeyWindow && (panel.firstResponder is NSTextView)
+        if isTypingInIsland && appState.lockWhileTyping && appState.expansionMode == .expanded {
+            appState.isLockedOpen = true
+        }
+
+        if inside {
+            let targetParallax = CGSize(
+                width: max(-3.2, min(3.2, (canvasPoint.x - AppState.canvasSize.width / 2.0) * 0.014)),
+                height: max(-1.5, min(2.2, (canvasPoint.y - 24.0) * 0.016))
+            )
+            withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.78)) {
+                appState.hoverParallaxOffset = targetParallax
+            }
+
+            if !wasHovering && appState.expansionMode == .compact {
+                appState.triggerHaptic(.alignment)
+            }
+
+            if canvasPoint.y <= 44.0 && !inNativeIsland {
+                if canvasPoint.x < AppState.canvasSize.width / 2.0 - 20.0 {
+                    appState.previewWingOnHover(.left)
+                    if appState.expansionMode == .expanded && !appState.isPinnedByTouchOrClick {
+                        let preferred = appState.preferredTabForHover(wing: .left)
+                        if appState.selectedTab != preferred {
+                            appState.selectTab(preferred)
+                        }
+                    }
+                } else if canvasPoint.x > AppState.canvasSize.width / 2.0 + 20.0 {
+                    appState.previewWingOnHover(.right)
+                    if appState.expansionMode == .expanded && !appState.isPinnedByTouchOrClick {
+                        let preferred = appState.preferredTabForHover(wing: .right)
+                        if appState.selectedTab != preferred {
+                            appState.selectTab(preferred)
+                        }
+                    }
+                } else {
+                    appState.hoveredCompactWing = nil
+                }
+            }
+
             hoverCloseTask?.cancel()
             hoverCloseTask = nil
             if appState.expansionMode == .compact && appState.hoverToOpenEnabled && hoverOpenTask == nil {
-                let delay = max(60, appState.hoverDelayMs)
+                let baseDelay = max(60, appState.hoverDelayMs)
+                let delay = pointerSpeed > 950 ? baseDelay + 55 : baseDelay
                 hoverOpenTask = Task { [weak self] in
                     try? await Task.sleep(for: .milliseconds(delay))
                     guard let self, !Task.isCancelled else { return }
                     self.hoverOpenTask = nil
                     if self.appState.isPointerHoveringIsland && self.appState.expansionMode == .compact {
-                        self.appState.peek(pinned: false)
+                        if self.appState.hoverOpensWorkspace {
+                            let tab = self.appState.preferredTabForHover(wing: self.appState.hoveredCompactWing)
+                            self.appState.expand(to: tab, pinned: false)
+                        } else {
+                            self.appState.peek(pinned: false)
+                        }
                     }
                 }
             }
         } else {
+            withAnimation(.interactiveSpring(response: 0.24, dampingFraction: 0.80)) {
+                appState.hoverParallaxOffset = .zero
+            }
             appState.hoveredCompactWing = nil
             hoverOpenTask?.cancel()
             hoverOpenTask = nil
-            if appState.expansionMode != .compact && !appState.isPinnedByTouchOrClick && !appState.isLockedOpen && !appState.isFileDragHovering && hoverCloseTask == nil {
+
+            let canAutoRetract = !appState.isLockedOpen
+                && !appState.isFileDragHovering
+                && !(isTypingInIsland && appState.preventCloseOnMouseLeaveWhileTyping)
+                && (!appState.isPinnedByTouchOrClick || (!appState.lastInteractionWasDirectTouch && pointerEnteredExpandedBody))
+
+            if appState.expansionMode != .compact && canAutoRetract && hoverCloseTask == nil {
+                let closeDelayMs = inNativeIsland ? 140 : 220
                 hoverCloseTask = Task { [weak self] in
-                    try? await Task.sleep(for: .milliseconds(320))
+                    try? await Task.sleep(for: .milliseconds(closeDelayMs))
                     guard let self, !Task.isCancelled else { return }
                     self.hoverCloseTask = nil
-                    if !self.appState.isPointerHoveringIsland && !self.appState.isPinnedByTouchOrClick && !self.appState.isLockedOpen {
+                    if !self.appState.isPointerHoveringIsland && !self.appState.isLockedOpen {
                         self.appState.collapse(clearPin: true)
                     }
                 }
@@ -354,10 +506,32 @@ public final class IslandPanelController {
     }
 
     private func handleGlobalPointerDown() {
-        guard appState.expansionMode != .compact, !appState.isLockedOpen else { return }
         let mouseLoc = NSEvent.mouseLocation
+        let canvasPoint = CGPoint(
+            x: mouseLoc.x - panel.frame.minX,
+            y: panel.frame.maxY - mouseLoc.y
+        )
+        let centerHalfWidth = appState.effectiveClearanceWidth / 2.0 + 4.0
+        let clickedNativeIsland = appState.isCanvasPointInNativeIsland(canvasPoint)
+            || (!appState.isUsingVirtualIsland && canvasPoint.y <= 43.0 && abs(canvasPoint.x - AppState.canvasSize.width / 2.0) <= centerHalfWidth)
+
+        if clickedNativeIsland {
+            hoverOpenTask?.cancel()
+            hoverOpenTask = nil
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.80)) {
+                appState.isInteractingWithNativeIsland = true
+            }
+            if appState.expansionMode != .compact && !appState.isLockedOpen {
+                appState.collapse(clearPin: true)
+            }
+            syncPanelLevel()
+            return
+        }
+
+        guard appState.expansionMode != .compact, !appState.isLockedOpen else { return }
         if !isPointInsideFinch(mouseLoc, padding: 12) {
             appState.collapse(clearPin: true)
+            syncPanelLevel()
         }
     }
 
@@ -386,11 +560,11 @@ public final class IslandPanelController {
                 lastDir = dir
             }
         }
-        let shakenOpen = flips >= 3
+        let shakenOpen = appState.shakeToOpenTray && flips >= 3
 
         let islandCenterX = appState.metrics.cutoutRectInScreen.midX
         let maxY = appState.metrics.screenFrame.maxY
-        let nearTopCenter = abs(mouseLoc.x - islandCenterX) <= 250 && (maxY - mouseLoc.y) <= 160
+        let nearTopCenter = appState.dragToTopOpensTray && abs(mouseLoc.x - islandCenterX) <= 250 && (maxY - mouseLoc.y) <= 160
 
         if (nearTopCenter || shakenOpen) && !appState.isFileDragHovering {
             appState.triggerHaptic(.alignment)

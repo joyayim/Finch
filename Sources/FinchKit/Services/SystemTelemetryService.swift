@@ -13,10 +13,12 @@ public final class SystemTelemetryService {
 
     public var outputVolume: Double = 0.5
     public var playerVolume: Double = 1.0
-    public var activeAudioAppName: String = "媒体音量"
+    public var activeAudioAppName: String = L10n.nookMediaVolume(L10n.currentLanguage)
+    public var mediaSourcePreference: MediaSourcePreference = .system
     public var alertVolume: Double = 0.8
     public var isMuted: Bool = false
 
+    private var detectedAudioApp: String?
     private var timer: Timer?
     private var tickCounter: Int = 0
     private var prevUser: UInt32 = 0
@@ -73,13 +75,20 @@ public final class SystemTelemetryService {
         }
     }
 
+    public func refreshLanguage() {
+        let lang = L10n.currentLanguage
+        if let app = detectedAudioApp {
+            activeAudioAppName = L10n.audioAppVolume(app, lang: lang)
+        } else {
+            activeAudioAppName = L10n.nookMediaVolume(lang)
+        }
+    }
+
     public func setPlayerVolume(_ value: Double) {
         let clamped = min(1.0, max(0.0, value))
         playerVolume = clamped
         let intVol = Int((clamped * 100.0).rounded())
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        let targetApp: String? = running.contains("com.spotify.client") ? "Spotify"
-            : (running.contains("com.apple.Music") ? "Music" : nil)
+        let targetApp = preferredRunningAudioApp()
 
         playerVolumeSetTask?.cancel()
         if let targetApp {
@@ -113,10 +122,22 @@ public final class SystemTelemetryService {
         }
     }
 
-    public func refreshSystemVolume() {
+    private func preferredRunningAudioApp() -> String? {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        let targetApp: String? = running.contains("com.spotify.client") ? "Spotify"
-            : (running.contains("com.apple.Music") ? "Music" : nil)
+        switch mediaSourcePreference {
+        case .spotify:
+            return running.contains("com.spotify.client") ? "Spotify" : nil
+        case .appleMusic:
+            return running.contains("com.apple.Music") ? "Music" : nil
+        case .system:
+            if running.contains("com.spotify.client") { return "Spotify" }
+            if running.contains("com.apple.Music") { return "Music" }
+            return nil
+        }
+    }
+
+    public func refreshSystemVolume() {
+        let targetApp = preferredRunningAudioApp()
 
         Task.detached { [weak self] in
             let sysOut = Self.runOsascript("get volume settings")
@@ -152,10 +173,12 @@ public final class SystemTelemetryService {
                 if let alertVol { self.alertVolume = alertVol }
                 if let muted { self.isMuted = muted }
                 if let targetApp, let mediaVol {
-                    self.activeAudioAppName = "\(targetApp) 音量"
+                    self.detectedAudioApp = targetApp
+                    self.activeAudioAppName = L10n.audioAppVolume(targetApp, lang: L10n.currentLanguage)
                     self.playerVolume = mediaVol
                 } else {
-                    self.activeAudioAppName = "媒体音量"
+                    self.detectedAudioApp = nil
+                    self.activeAudioAppName = L10n.nookMediaVolume(L10n.currentLanguage)
                     if let outVol { self.playerVolume = outVol }
                 }
             }

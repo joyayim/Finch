@@ -53,25 +53,26 @@ public struct CalendarEventItem: Equatable, Identifiable, Sendable {
     }
 
     public var timeRangeLabel: String {
-        if isAllDay { return "全天" }
+        if isAllDay { return L10n.calendarAllDayShort(L10n.currentLanguage) }
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm"
         return "\(formatter.string(from: startDate)) – \(formatter.string(from: endDate))"
     }
 
     public var countdownLabel: String {
-        if isAllDay { return "全天日程" }
+        let lang = L10n.currentLanguage
+        if isAllDay { return L10n.calendarAllDay(lang) }
         let mins = minutesUntil
         if mins <= 0 && endDate > Date() {
-            return "进行中"
+            return L10n.compactInProgress(lang)
         } else if mins <= 1 {
-            return "即将开始"
+            return L10n.calendarSoon(lang)
         } else if mins < 60 {
-            return "\(mins) 分钟后"
+            return L10n.minutesLater(mins, lang: lang)
         } else {
             let h = mins / 60
             let m = mins % 60
-            return m == 0 ? "\(h) 小时后" : "\(h)小时\(m)分后"
+            return L10n.hoursLater(h, minutes: m, lang: lang)
         }
     }
 }
@@ -187,7 +188,7 @@ public final class CalendarService {
         do {
             let granted = try await store.requestFullAccessToEvents()
             authorizationStatus = EKEventStore.authorizationStatus(for: .event)
-            lastError = granted ? nil : "未授予系统日历完全访问权限"
+            lastError = granted ? nil : L10n.calendarPermissionError(L10n.currentLanguage)
             refresh()
         } catch {
             lastError = error.localizedDescription
@@ -220,7 +221,7 @@ public final class CalendarService {
                 let hex = Self.hexString(from: ev.calendar?.color) ?? "#38BDF8"
                 return CalendarEventItem(
                     id: ev.eventIdentifier ?? UUID().uuidString,
-                    title: ev.title ?? "未命名日程",
+                    title: ev.title ?? L10n.calendarUntitled(L10n.currentLanguage),
                     startDate: ev.startDate,
                     endDate: ev.endDate,
                     calendarColorHex: hex,
@@ -281,7 +282,7 @@ public final class CalendarService {
             startDate: start,
             endDate: end,
             calendarColorHex: "#F97316",
-            location: "Finch 本地日程",
+            location: L10n.calendarLocalLocation(L10n.currentLanguage),
             meetingLink: nil,
             isDemo: false,
             isAllDay: false

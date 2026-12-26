@@ -44,6 +44,14 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
     public var detail: String
     public var tokensUsed: Int
     public var updatedAt: Date
+    /// Task title / what the user asked the AI to do.
+    public var task: String?
+    /// What the AI is doing right now (focus, plan step, latest tool call).
+    public var currentStep: String?
+    /// Project / workspace folder.
+    public var project: String?
+    /// Raw process telemetry (CPU / uptime), only surfaced in advanced mode.
+    public var processInfo: String?
 
     public init(
         id: String,
@@ -52,7 +60,11 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
         status: String,
         detail: String,
         tokensUsed: Int,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        task: String? = nil,
+        currentStep: String? = nil,
+        project: String? = nil,
+        processInfo: String? = nil
     ) {
         self.id = id
         self.agent = agent
@@ -61,16 +73,52 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
         self.detail = detail
         self.tokensUsed = tokensUsed
         self.updatedAt = updatedAt
+        self.task = task
+        self.currentStep = currentStep
+        self.project = project
+        self.processInfo = processInfo
     }
 
     public var isWorking: Bool {
         let lower = status.lowercased()
+        if lower.contains("idle") || lower.contains("done") { return false }
         return lower.contains("run")
             || lower.contains("think")
             || lower.contains("edit")
             || lower.contains("wait")
             || lower.contains("active")
-            || lower.contains("ready")
+    }
+
+    /// Human-readable status badge.
+    public var statusLabel: String {
+        statusLabel(in: L10n.currentLanguage)
+    }
+
+    public func statusLabel(in lang: ResolvedLanguage) -> String {
+        let lower = status.lowercased()
+        if lower.contains("idle") || lower.contains("done") { return L10n.agentsStatusIdle(lang) }
+        if lower.contains("think") { return L10n.agentsStatusThinking(lang) }
+        if lower.contains("wait") { return L10n.agentsStatusWaiting(lang) }
+        if lower.contains("edit") { return L10n.agentsStatusEditing(lang) }
+        if lower.contains("run") || lower.contains("active") { return L10n.agentsStatusRunning(lang) }
+        if lower.contains("detect") || lower.contains("ready") { return L10n.agentsStatusDetected(lang) }
+        return status
+    }
+
+    /// Main line: the task being worked on.
+    public var headline: String {
+        task ?? detail
+    }
+
+    /// Secondary line: the current step, or a fallback describing state.
+    public var stepLine: String? {
+        stepLine(in: L10n.currentLanguage)
+    }
+
+    public func stepLine(in lang: ResolvedLanguage) -> String? {
+        if let currentStep { return currentStep }
+        if task != nil && !isWorking { return L10n.agentsStepDoneFallback(lang) }
+        return nil
     }
 }
 
@@ -209,18 +257,21 @@ public final class AIAgentBridgeService {
             process.standardOutput = pipe
             process.standardError = Pipe()
             var detected: [AgentSession] = []
+            let lang = L10n.currentLanguage
             do {
                 try process.run()
                 process.waitUntilExit()
                 if process.terminationStatus == 0 {
                     let data = pipe.fileHandleForReading.readDataToEndOfFile()
                     if let output = String(data: data, encoding: .utf8) {
-                        detected = Self.parseProcessListOutput(output)
+                        detected = Self.parseProcessListOutput(output, language: lang)
                     }
                 }
             } catch {
                 detected = []
             }
+            let activities = AgentActivityReader.readAll(language: lang)
+            detected = Self.mergeProcesses(detected, with: activities, language: lang)
             await MainActor.run {
                 guard let self else { return }
                 self.detectedProcessSessions = detected
@@ -229,7 +280,7 @@ public final class AIAgentBridgeService {
         }
     }
 
-    public nonisolated static func parseProcessListOutput(_ output: String) -> [AgentSession] {
+    public nonisolated static func parseProcessListOutput(_ output: String, language: ResolvedLanguage = L10n.currentLanguage) -> [AgentSession] {
         var found: [AgentSession] = []
         var seenAgents = Set<String>()
 
@@ -270,19 +321,68 @@ public final class AIAgentBridgeService {
 
             guard let agentName = matchedAgent, !seenAgents.contains(agentName) else { continue }
             seenAgents.insert(agentName)
-            let status = cpu >= 1.0 ? "active" : "ready"
-            let detail = "本地 AI 进程运行中 · CPU \(String(format: "%.1f", cpu))% · 时长 \(etime)"
+            let processInfo = L10n.processInfo(pid: pid, cpu: cpu, etime: etime, lang: language)
             found.append(AgentSession(
                 id: "proc-\(agentName.lowercased().replacingOccurrences(of: " ", with: "-"))",
                 agent: agentName,
                 session: "PID \(pid)",
-                status: status,
-                detail: detail,
-                tokensUsed: 0
+                status: "detected",
+                detail: L10n.agentsDetectedDetail(language),
+                tokensUsed: 0,
+                processInfo: processInfo
             ))
         }
 
         return found
+    }
+
+    /// Combines detected processes with task-level activity read from local session logs.
+    /// An agent with known activity is shown as its tasks instead of bare process telemetry.
+    public nonisolated static func mergeProcesses(
+        _ processes: [AgentSession],
+        with activities: [AgentActivity],
+        language: ResolvedLanguage = L10n.currentLanguage
+    ) -> [AgentSession] {
+        let procByAgent = Dictionary(processes.map { ($0.agent.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        var result: [AgentSession] = []
+        var coveredAgents = Set<String>()
+
+        for activity in activities {
+            let key = activity.agent.lowercased()
+            let proc = procByAgent[key]
+            // Idle logs only matter while the tool is actually open.
+            guard activity.isRunning || proc != nil else { continue }
+            // Keep at most one idle session per agent so running work stays visible.
+            if !activity.isRunning, result.contains(where: { $0.agent.lowercased() == key }) { continue }
+            coveredAgents.insert(key)
+
+            let task = activity.title ?? activity.request
+            var detailParts: [String] = []
+            if let task { detailParts.append(task) }
+            if let step = activity.currentStep { detailParts.append(step) }
+            result.append(AgentSession(
+                id: "act-\(key.replacingOccurrences(of: " ", with: "-"))-\(activity.sessionID)",
+                agent: activity.agent,
+                session: String(activity.sessionID.prefix(8)),
+                status: activity.isRunning ? "running" : "idle",
+                detail: detailParts.isEmpty ? L10n.agentsSessionInProgress(language) : detailParts.joined(separator: " · "),
+                tokensUsed: 0,
+                updatedAt: activity.updatedAt,
+                task: task,
+                currentStep: activity.currentStep,
+                project: activity.project,
+                processInfo: proc?.processInfo
+            ))
+        }
+
+        for proc in processes where !coveredAgents.contains(proc.agent.lowercased()) {
+            result.append(proc)
+        }
+        // Working sessions first, then most recently updated.
+        return result.enumerated().sorted { lhs, rhs in
+            if lhs.element.isWorking != rhs.element.isWorking { return lhs.element.isWorking }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
     }
 
     private func recomputeActiveSessions() {
@@ -291,6 +391,7 @@ public final class AIAgentBridgeService {
         for proc in detectedProcessSessions where !hookAgentNames.contains(proc.agent.lowercased()) {
             merged.append(proc)
         }
+        merged.sort { $0.isWorking && !$1.isWorking }
         if demoModeEnabled {
             let demoList = Self.demoSessions()
             let existingIDs = Set(merged.map(\.id))
@@ -449,7 +550,10 @@ public final class AIAgentBridgeService {
                 let agentEsc = Self.jsonEscape(s.agent)
                 let sessEsc = Self.jsonEscape(s.session)
                 let statusEsc = Self.jsonEscape(s.status)
-                return "{\"agent\":\"\(agentEsc)\",\"session\":\"\(sessEsc)\",\"status\":\"\(statusEsc)\",\"detail\":\"\(detailEsc)\",\"tokensUsed\":\(s.tokensUsed)}"
+                let taskEsc = Self.jsonEscape(s.task ?? "")
+                let stepEsc = Self.jsonEscape(s.currentStep ?? "")
+                let projEsc = Self.jsonEscape(s.project ?? "")
+                return "{\"agent\":\"\(agentEsc)\",\"session\":\"\(sessEsc)\",\"status\":\"\(statusEsc)\",\"detail\":\"\(detailEsc)\",\"task\":\"\(taskEsc)\",\"currentStep\":\"\(stepEsc)\",\"project\":\"\(projEsc)\",\"tokensUsed\":\(s.tokensUsed)}"
             }
             Self.sendHTTPJSON(connection: connection, status: "200 OK", json: "{\"ok\":true,\"sessions\":[\(items.joined(separator: ","))]}")
             return
@@ -478,7 +582,17 @@ public final class AIAgentBridgeService {
             let detail = (dict["detail"] as? String) ?? "工作中..."
             let tokens = (dict["tokensUsed"] as? Int) ?? 0
             let id = "\(agent)::\(session)"
-            let updated = AgentSession(id: id, agent: agent, session: session, status: status, detail: detail, tokensUsed: tokens)
+            let updated = AgentSession(
+                id: id,
+                agent: agent,
+                session: session,
+                status: status,
+                detail: detail,
+                tokensUsed: tokens,
+                task: (dict["task"] as? String)?.nilIfBlank,
+                currentStep: ((dict["step"] as? String) ?? (dict["currentStep"] as? String))?.nilIfBlank ?? detail.nilIfBlank,
+                project: (dict["project"] as? String)?.nilIfBlank
+            )
             if let idx = hookSessions.firstIndex(where: { $0.id == id }) {
                 hookSessions[idx] = updated
             } else {
@@ -637,7 +751,10 @@ public final class AIAgentBridgeService {
                 session: "finch-ui",
                 status: "running_tool",
                 detail: "正在优化 Liquid Glass 触控弹性参数",
-                tokensUsed: 48200
+                tokensUsed: 48200,
+                task: "优化 Liquid Glass 触控弹性",
+                currentStep: "编辑 IslandMaterialBackground.swift",
+                project: "Finch"
             ),
             AgentSession(
                 id: "demo-codex-1",
@@ -645,7 +762,10 @@ public final class AIAgentBridgeService {
                 session: "tests-audit",
                 status: "thinking",
                 detail: "校验 IslandGeometryResolver 边界用例",
-                tokensUsed: 19400
+                tokensUsed: 19400,
+                task: "补全几何解析测试",
+                currentStep: "校验 IslandGeometryResolver 边界用例",
+                project: "Finch"
             )
         ]
     }

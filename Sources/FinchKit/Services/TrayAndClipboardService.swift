@@ -12,6 +12,15 @@ public struct TrayPocket: Identifiable, Codable, Equatable, Sendable {
         self.name = name
         self.iconName = iconName
     }
+
+    public func localizedDisplayName(in lang: ResolvedLanguage) -> String {
+        switch name {
+        case "默认口袋": return L10n.trayDefaultPocket(lang)
+        case "设计素材": return L10n.trayDesignPocket(lang)
+        case "待发文件": return L10n.traySharePocket(lang)
+        default: return name
+        }
+    }
 }
 
 public struct TrayItem: Identifiable, Codable, Equatable, Sendable {
@@ -41,7 +50,7 @@ public struct TrayItem: Identifiable, Codable, Equatable, Sendable {
     private static func measureSize(of url: URL) -> String {
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
               let bytes = attrs[.size] as? Int64 else {
-            return "文件"
+            return L10n.trayFileFallback(L10n.currentLanguage)
         }
         return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
@@ -55,6 +64,16 @@ public enum ClipboardCategory: String, CaseIterable, Codable, Identifiable, Send
     case file = "文件"
 
     public var id: String { rawValue }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .all: L10n.clipAll(lang)
+        case .text: L10n.clipText(lang)
+        case .link: L10n.clipLink(lang)
+        case .code: L10n.clipCode(lang)
+        case .file: L10n.clipFile(lang)
+        }
+    }
 }
 
 public struct ClipboardEntry: Identifiable, Codable, Equatable, Sendable {
@@ -91,10 +110,11 @@ public struct ClipboardEntry: Identifiable, Codable, Equatable, Sendable {
     }
 
     public var relativeTime: String {
+        let lang = L10n.currentLanguage
         let diff = Int(Date().timeIntervalSince(copiedAt))
-        if diff < 60 { return "刚刚" }
-        if diff < 3600 { return "\(diff / 60)m 前" }
-        return "\(diff / 3600)h 前"
+        if diff < 60 { return L10n.timeJustNow(lang) }
+        if diff < 3600 { return L10n.minutesAgo(diff / 60, lang: lang) }
+        return L10n.hoursAgo(diff / 3600, lang: lang)
     }
 }
 
@@ -123,6 +143,7 @@ public final class TrayAndClipboardService {
     public var clipboardSearch: String = ""
     public var selectedClipboardCategory: ClipboardCategory = .all
     public var isConverting: Bool = false
+    public var monitoringEnabled: Bool = true
     public var demoModeEnabled: Bool = false
     public var onToast: ((IslandToast) -> Void)?
 
@@ -210,7 +231,7 @@ public final class TrayAndClipboardService {
 
     public func pickFilesFromPanel() {
         let panel = NSOpenPanel()
-        panel.title = "选择要收纳至 Finch 文件仓的文件"
+        panel.title = L10n.trayPickFiles(L10n.currentLanguage)
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
@@ -239,9 +260,10 @@ public final class TrayAndClipboardService {
             }
         }
         if addedCount > 0 {
+            let lang = L10n.currentLanguage
             onToast?(IslandToast(
-                title: "已收纳 \(addedCount) 个文件",
-                subtitle: pockets.first(where: { $0.id == targetID })?.name,
+                title: L10n.addedFilesCount(addedCount, lang: lang),
+                subtitle: pockets.first(where: { $0.id == targetID })?.localizedDisplayName(in: lang),
                 iconName: "tray.and.arrow.down.fill",
                 accentHex: "#38BDF8",
                 duration: 2.2
@@ -254,7 +276,7 @@ public final class TrayAndClipboardService {
         guard !trimmed.isEmpty else { return }
         insertClipboard(trimmed, category: ClipboardEntry.classify(trimmed))
         onToast?(IslandToast(
-            title: "已保存文本片段",
+            title: L10n.toastSnippetSaved(L10n.currentLanguage),
             subtitle: String(trimmed.prefix(32)),
             iconName: "doc.on.clipboard.fill",
             accentHex: "#A78BFA",
@@ -279,11 +301,12 @@ public final class TrayAndClipboardService {
     }
 
     public func shareViaAirDrop(_ targetItems: [TrayItem]? = nil) {
+        let lang = L10n.currentLanguage
         let urls = (targetItems ?? currentPocketItems).map(\.url)
         guard !urls.isEmpty else {
             onToast?(IslandToast(
-                title: "当前口袋暂无文件",
-                subtitle: "先拖入文件后再使用 AirDrop",
+                title: L10n.toastAirDropEmptyTitle(lang),
+                subtitle: L10n.toastAirDropEmptySub(lang),
                 iconName: "airplayaudio",
                 accentHex: "#F59E0B",
                 duration: 2.4
@@ -293,16 +316,16 @@ public final class TrayAndClipboardService {
         if let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: urls) {
             service.perform(withItems: urls)
             onToast?(IslandToast(
-                title: "正在打开隔空投送",
-                subtitle: "共 \(urls.count) 个文件",
+                title: L10n.toastAirDropOpening(lang),
+                subtitle: L10n.airDropCount(urls.count, lang: lang),
                 iconName: "paperplane.fill",
                 accentHex: "#38BDF8",
                 duration: 2.5
             ))
         } else {
             onToast?(IslandToast(
-                title: "AirDrop 当前不可用",
-                subtitle: "已复制文件引用到剪贴板",
+                title: L10n.toastAirDropUnavailable(lang),
+                subtitle: L10n.toastAirDropCopiedFallback(lang),
                 iconName: "exclamationmark.triangle.fill",
                 accentHex: "#F59E0B",
                 duration: 2.8
@@ -325,7 +348,7 @@ public final class TrayAndClipboardService {
                 self.isConverting = false
                 self.items.insert(TrayItem(pocketID: pocketID, url: outputURL), at: 0)
                 self.onToast?(IslandToast(
-                    title: "已转换为 \(target.rawValue)",
+                    title: L10n.convertedToFormat(target.rawValue, lang: L10n.currentLanguage),
                     subtitle: outputURL.lastPathComponent,
                     iconName: "arrow.triangle.2.circlepath.circle.fill",
                     accentHex: "#34D399",
@@ -334,7 +357,7 @@ public final class TrayAndClipboardService {
             } catch {
                 self.isConverting = false
                 self.onToast?(IslandToast(
-                    title: "转换失败",
+                    title: L10n.toastConvertFailed(L10n.currentLanguage),
                     subtitle: error.localizedDescription,
                     iconName: "xmark.octagon.fill",
                     accentHex: "#FB7185",
@@ -350,7 +373,7 @@ public final class TrayAndClipboardService {
         pb.setString(entry.content, forType: .string)
         lastChangeCount = pb.changeCount
         onToast?(IslandToast(
-            title: "已复制到剪贴板",
+            title: L10n.toastClipboardCopied(L10n.currentLanguage),
             subtitle: String(entry.content.prefix(34)),
             iconName: "checkmark.circle.fill",
             accentHex: "#34D399",
@@ -368,10 +391,11 @@ public final class TrayAndClipboardService {
     }
 
     public func clearUnpinnedClipboard() {
+        let lang = L10n.currentLanguage
         clipboardHistory.removeAll { !$0.isPinned }
         onToast?(IslandToast(
-            title: "已清理剪贴板历史",
-            subtitle: "已保留置顶条目",
+            title: L10n.toastClipboardCleared(lang),
+            subtitle: L10n.toastClipboardKeptPinned(lang),
             iconName: "trash.fill",
             accentHex: "#94A3B8",
             duration: 2.0
@@ -408,6 +432,7 @@ public final class TrayAndClipboardService {
     }
 
     private func checkPasteboard() {
+        guard monitoringEnabled else { return }
         let pb = NSPasteboard.general
         guard pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount

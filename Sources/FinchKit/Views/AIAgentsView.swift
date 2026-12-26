@@ -8,6 +8,8 @@ public struct AIAgentsView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
     public var body: some View {
         VStack(spacing: 8) {
             if let pending = appState.aiAgents.pendingApprovals.first {
@@ -20,7 +22,7 @@ public struct AIAgentsView: View {
                     Circle()
                         .fill(appState.aiAgents.isServerRunning ? Color(hex: "#34D399") : Color(hex: "#FB7185"))
                         .frame(width: 6.5, height: 6.5)
-                    Text("本地桥接 127.0.0.1:\(appState.aiAgents.listeningPort)")
+                    Text(L10n.localBridgePort(appState.aiAgents.listeningPort, lang: lang))
                         .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.68))
                 }
@@ -28,7 +30,7 @@ public struct AIAgentsView: View {
                 Button {
                     appState.agentsAdvancedMode.toggle()
                 } label: {
-                    Text(appState.agentsAdvancedMode ? "高级模式：开" : "高级模式：关")
+                    Text(L10n.advancedModeToggle(appState.agentsAdvancedMode, lang: lang))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(appState.agentsAdvancedMode ? Color(hex: "#38BDF8") : .white.opacity(0.6))
                         .padding(.horizontal, 9)
@@ -40,7 +42,7 @@ public struct AIAgentsView: View {
                 Button {
                     appState.aiAgents.refreshLocalAIProcesses()
                 } label: {
-                    Text("刷新检测")
+                    Text(L10n.settingsRefreshNow(lang))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.82))
                         .padding(.horizontal, 9)
@@ -52,7 +54,7 @@ public struct AIAgentsView: View {
                 Button {
                     copyHookCommand()
                 } label: {
-                    Text(appState.copiedHook ? "已复制 Hook" : "复制 Hook")
+                    Text(appState.copiedHook ? L10n.agentsCopiedHookBtn(lang) : L10n.agentsCopyHookBtn(lang))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 9)
@@ -68,7 +70,7 @@ public struct AIAgentsView: View {
                     sessionCard(session)
                 }
                 if appState.aiAgents.activeSessions.isEmpty {
-                    Text("当前未检测到运行中的本地 AI 工具（支持 Antigravity / Claude Code / Codex / Cursor / Ollama）")
+                    Text(L10n.agentsEmptyMessage(lang))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.55))
                         .multilineTextAlignment(.center)
@@ -85,7 +87,7 @@ public struct AIAgentsView: View {
                     Image(systemName: "link.badge.plus")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Color(hex: "#38BDF8"))
-                    Text("实时进程监控已开启 · 通过 finch-hook.sh usage 可接入精确配额进度")
+                    Text(L10n.agentsQuotaHint(lang))
                         .font(.system(size: 10.5))
                         .foregroundStyle(.white.opacity(0.72))
                         .lineLimit(1)
@@ -93,7 +95,7 @@ public struct AIAgentsView: View {
                     Button {
                         copyHookCommand()
                     } label: {
-                        Text("复制接入命令")
+                        Text(L10n.settingsCopyHook(lang))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(Color(hex: "#38BDF8"))
                             .padding(.horizontal, 9)
@@ -128,7 +130,7 @@ public struct AIAgentsView: View {
                                 }
                             }
                             .frame(height: 4.5)
-                            Text("周 \(Int(provider.weeklyPercent * 100))% · \(provider.resetLabel)")
+                            Text(L10n.weeklyPercent(Int(provider.weeklyPercent * 100), resetLabel: provider.resetLabel, lang: lang))
                                 .font(.system(size: 8.5))
                                 .foregroundStyle(.white.opacity(0.45))
                                 .lineLimit(1)
@@ -158,7 +160,7 @@ public struct AIAgentsView: View {
         pb.setString(cmd, forType: .string)
         appState.copiedHook = true
         appState.presentToast(IslandToast(
-            title: "已复制本地桥接命令",
+            title: L10n.agentsBridgeCopiedTitle(lang),
             subtitle: "127.0.0.1:\(appState.aiAgents.listeningPort)",
             iconName: "doc.on.clipboard.fill",
             accentHex: "#34D399",
@@ -176,26 +178,45 @@ public struct AIAgentsView: View {
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text(session.status)
-                    .font(.system(size: 9.5, design: .monospaced))
-                    .foregroundStyle(Color(hex: "#34D399"))
+                if let project = session.project {
+                    Label(project, systemImage: "folder")
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Text(session.statusLabel(in: lang))
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(session.isWorking ? Color(hex: "#34D399") : Color(hex: "#94A3B8"))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Capsule().fill(Color(hex: "#34D399").opacity(0.14)))
+                    .background(Capsule().fill((session.isWorking ? Color(hex: "#34D399") : Color(hex: "#94A3B8")).opacity(0.14)))
             }
 
-            Text(session.detail)
-                .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.8))
+            Text(session.headline)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.9))
                 .lineLimit(2)
+
+            if let step = session.stepLine(in: lang) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: session.isWorking ? "arrow.triangle.2.circlepath" : "checkmark.circle")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text(step)
+                        .lineLimit(2)
+                }
+                .font(.system(size: 10.5))
+                .foregroundStyle(session.isWorking ? Color(hex: "#34D399").opacity(0.9) : .white.opacity(0.5))
+            }
 
             Spacer(minLength: 0)
 
             if appState.agentsAdvancedMode {
                 HStack {
-                    Text("会话：\(session.session)")
+                    Text(session.processInfo ?? L10n.sessionLabel(session.session, lang: lang))
                         .font(.system(size: 9.5, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
                     Spacer()
                     if session.tokensUsed > 0 {
                         Text("\(session.tokensUsed / 1000)k tok")
@@ -216,7 +237,7 @@ public struct AIAgentsView: View {
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Color(hex: "#FBBF24"))
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(req.agent) 请求 \(req.tool)")
+                Text(L10n.agentRequestTool(req.agent, tool: req.tool, lang: lang))
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(.white)
                 Text(req.command)
@@ -228,7 +249,7 @@ public struct AIAgentsView: View {
             Button {
                 appState.aiAgents.decideApproval(id: req.id, approved: false)
             } label: {
-                Text("拒绝")
+                Text(L10n.peekReject(lang))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color(hex: "#FDA4AF"))
                     .padding(.horizontal, 12)
@@ -239,7 +260,7 @@ public struct AIAgentsView: View {
             Button {
                 appState.aiAgents.decideApproval(id: req.id, approved: true)
             } label: {
-                Text("批准")
+                Text(L10n.agentsApproveShort(lang))
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 12)

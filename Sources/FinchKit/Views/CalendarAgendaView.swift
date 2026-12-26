@@ -7,6 +7,7 @@ public struct CalendarAgendaView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
     private var coral: Color { Color(hex: "#F87171") }
     private var cal: Calendar { Calendar.current }
 
@@ -31,7 +32,7 @@ public struct CalendarAgendaView: View {
         let weekNum = cal.component(.weekOfYear, from: selected)
         let headerFormatter = DateFormatter()
         let _ = {
-            headerFormatter.locale = Locale(identifier: "zh_CN")
+            headerFormatter.locale = lang.locale
             headerFormatter.dateFormat = "EEE d"
         }()
 
@@ -47,7 +48,7 @@ public struct CalendarAgendaView: View {
                 Button {
                     appState.showNewPocketSheet.toggle()
                 } label: {
-                    Label("新建日程", systemImage: "plus")
+                    Label(L10n.calendarNewEvent(lang), systemImage: "plus")
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(coral)
                         .padding(.horizontal, 9)
@@ -62,7 +63,7 @@ public struct CalendarAgendaView: View {
                     Image(systemName: "calendar.badge.plus")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(coral)
-                    Text("连接 macOS 日历以同步真实日程与会议入会链接")
+                    Text(L10n.calendarBannerPrompt(lang))
                         .font(.system(size: 10.5))
                         .foregroundStyle(.white.opacity(0.8))
                         .lineLimit(1)
@@ -74,7 +75,7 @@ public struct CalendarAgendaView: View {
                             appState.calendar.openSystemCalendarSettings()
                         }
                     } label: {
-                        Text(appState.calendar.authorizationStatus == .notDetermined ? "授权日历" : "前往系统设置")
+                        Text(appState.calendar.authorizationStatus == .notDetermined ? L10n.calendarAuthorizeBtn(lang) : L10n.permOpenSettings(lang))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(.black)
                             .padding(.horizontal, 9)
@@ -90,12 +91,12 @@ public struct CalendarAgendaView: View {
 
             if appState.showNewPocketSheet {
                 HStack(spacing: 6) {
-                    TextField("输入日程标题…", text: $appState.newPocketName)
+                    TextField(L10n.calendarTitlePlaceholder(lang), text: $appState.newPocketName)
                         .textFieldStyle(.plain)
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white)
                         .onSubmit { saveQuickEvent() }
-                    Button("添加") { saveQuickEvent() }
+                    Button(L10n.calendarAdd(lang)) { saveQuickEvent() }
                         .buttonStyle(.plain)
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(coral)
@@ -108,7 +109,7 @@ public struct CalendarAgendaView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 7) {
                     if dayEvents.isEmpty {
-                        Text("当日暂无日程安排")
+                        Text(L10n.calendarEmptyDay(lang))
                             .font(.system(size: 12))
                             .foregroundStyle(.white.opacity(0.48))
                             .padding(.vertical, 6)
@@ -122,7 +123,7 @@ public struct CalendarAgendaView: View {
                         !cal.isDate($0.startDate, inSameDayAs: selected) && $0.endDate > Date()
                     }
                     if !upcoming.isEmpty {
-                        Text("即将到来")
+                        Text(L10n.calendarUpcoming(lang))
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.44))
                             .padding(.top, 4)
@@ -157,7 +158,7 @@ public struct CalendarAgendaView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(ev.isAllDay ? "全天日程" : "\(ev.timeRangeLabel) · \(ev.countdownLabel)")
+                Text(ev.isAllDay ? L10n.calendarAllDay(lang) : "\(ev.timeRangeLabel) · \(ev.countdownLabel)")
                     .font(.system(size: 10))
                     .foregroundStyle(.white.opacity(0.56))
             }
@@ -192,11 +193,11 @@ public struct CalendarAgendaView: View {
         let firstWeekday = (cal.component(.weekday, from: firstOfMonth) + 5) % 7
         let monthTitleFmt = DateFormatter()
         let _ = {
-            monthTitleFmt.locale = Locale(identifier: "zh_CN")
+            monthTitleFmt.locale = lang.locale
             monthTitleFmt.dateFormat = "MMMM"
         }()
 
-        let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
+        let weekdays = lang.mondayFirstWeekdaySymbols
 
         return VStack(alignment: .trailing, spacing: 7) {
             Text(monthTitleFmt.string(from: firstOfMonth))

@@ -2,9 +2,17 @@ import SwiftUI
 
 public struct PeekIslandView: View {
     @Bindable public var appState: AppState
+    public var showsBackground: Bool
 
-    public init(appState: AppState) {
+    public init(appState: AppState, showsBackground: Bool = true) {
         self.appState = appState
+        self.showsBackground = showsBackground
+    }
+
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
+    private var actionButtonRadius: CGFloat {
+        appState.preferRoundButtons ? 19 : 11
     }
 
     public var body: some View {
@@ -38,7 +46,11 @@ public struct PeekIslandView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .frame(width: size.width, height: size.height)
-        .background(IslandMaterialBackground(theme: appState.materialTheme, cornerRadius: 28))
+        .background {
+            if showsBackground {
+                IslandMaterialBackground(theme: appState.materialTheme, cornerRadius: 28)
+            }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
@@ -62,7 +74,7 @@ public struct PeekIslandView: View {
                 Image(systemName: "shield.lefthalf.filled.badge.checkmark")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Color(hex: "#FBBF24"))
-                Text("\(req.agent) · 请求 \(req.tool)")
+                Text(L10n.agentRequestTool(req.agent, tool: req.tool, lang: lang))
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(.white)
                 Spacer()
@@ -85,22 +97,22 @@ public struct PeekIslandView: View {
                 Button {
                     appState.aiAgents.decideApproval(id: req.id, approved: false)
                 } label: {
-                    Label("拒绝", systemImage: "xmark")
+                    Label(L10n.peekReject(lang), systemImage: "xmark")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(hex: "#FDA4AF"))
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(hex: "#FB7185").opacity(0.20)))
+                        .background(RoundedRectangle(cornerRadius: actionButtonRadius, style: .continuous).fill(Color(hex: "#FB7185").opacity(0.20)))
                 }
                 .buttonStyle(.plain)
 
                 Button {
                     appState.aiAgents.decideApproval(id: req.id, approved: true)
                 } label: {
-                    Label("批准执行", systemImage: "checkmark")
+                    Label(L10n.peekApproveRun(lang), systemImage: "checkmark")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(hex: "#34D399")))
+                        .background(RoundedRectangle(cornerRadius: actionButtonRadius, style: .continuous).fill(Color(hex: "#34D399")))
                 }
                 .buttonStyle(.plain)
             }
@@ -169,12 +181,12 @@ public struct PeekIslandView: View {
                 Button {
                     appState.expand(to: .lyrics, pinned: true)
                 } label: {
-                    Text("展开歌词")
+                    Text(L10n.peekExpandLyrics(lang))
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 34)
-                        .background(Capsule(style: .continuous).fill(Color.white))
+                        .background(RoundedRectangle(cornerRadius: actionButtonRadius, style: .continuous).fill(Color.white))
                 }
                 .buttonStyle(.plain)
             }
@@ -202,7 +214,7 @@ public struct PeekIslandView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                    if let status = session?.status {
+                    if let status = session?.statusLabel(in: lang) {
                         Text(status)
                             .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Color(hex: "#34D399"))
@@ -211,10 +223,20 @@ public struct PeekIslandView: View {
                             .background(Capsule().fill(Color(hex: "#34D399").opacity(0.16)))
                     }
                 }
-                Text(session?.detail ?? "等待 Claude Code / Codex 会话接入")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.70))
+                Text(session?.headline ?? L10n.peekWaitingAgent(lang))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.82))
                     .lineLimit(1)
+                if let step = session?.stepLine(in: lang) {
+                    HStack(spacing: 4) {
+                        Image(systemName: session?.isWorking == true ? "arrow.triangle.2.circlepath" : "checkmark.circle")
+                            .font(.system(size: 9, weight: .semibold))
+                        Text(step)
+                            .lineLimit(1)
+                    }
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Color(hex: "#34D399").opacity(0.85))
+                }
             }
 
             Spacer(minLength: 8)
@@ -222,12 +244,12 @@ public struct PeekIslandView: View {
             Button {
                 appState.expand(to: .agents, pinned: true)
             } label: {
-                Text("展开控制台")
+                Text(L10n.peekExpandConsole(lang))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
-                    .background(Capsule(style: .continuous).fill(Color(hex: "#34D399")))
+                    .background(RoundedRectangle(cornerRadius: actionButtonRadius, style: .continuous).fill(Color(hex: "#34D399")))
             }
             .buttonStyle(.plain)
         }
@@ -237,9 +259,9 @@ public struct PeekIslandView: View {
     private var fileTrayPeekBody: some View {
         let items = appState.trayAndClipboard.currentPocketItems
         let subtitle: String = if let latest = items.first {
-            "最新暂存：\(latest.displayName)"
+            L10n.trayLatestItem(latest.displayName, lang: lang)
         } else {
-            "拖入文件或点击展开剪贴板与格式转换"
+            L10n.peekTrayEmptySubtitle(lang)
         }
 
         return HStack(spacing: 13) {
@@ -253,7 +275,7 @@ public struct PeekIslandView: View {
                 }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(items.isEmpty ? "Finch 文件仓与剪贴板" : "文件仓 · \(items.count) 个暂存项")
+                Text(items.isEmpty ? L10n.peekTrayTitleEmpty(lang) : L10n.trayStagedCount(items.count, lang: lang))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -268,12 +290,12 @@ public struct PeekIslandView: View {
             Button {
                 appState.expand(to: .tray, pinned: true)
             } label: {
-                Text("打开文件仓")
+                Text(L10n.peekOpenTray(lang))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
-                    .background(Capsule(style: .continuous).fill(Color(hex: "#38BDF8")))
+                    .background(RoundedRectangle(cornerRadius: actionButtonRadius, style: .continuous).fill(Color(hex: "#38BDF8")))
             }
             .buttonStyle(.plain)
         }
@@ -320,18 +342,18 @@ public struct PeekIslandView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help("展开日程")
+                .help(L10n.peekExpandCalendar(lang))
 
                 if let link = event.meetingLink {
                     Button {
                         appState.calendar.joinMeeting(event)
                     } label: {
-                        Text("加入会议")
+                        Text(L10n.peekJoinMeeting(lang))
                             .font(.system(size: 12.5, weight: .bold))
                             .foregroundStyle(.black)
                             .padding(.horizontal, 16)
                             .frame(minHeight: 36)
-                            .background(Capsule(style: .continuous).fill(Color(hex: link.accentHex)))
+                            .background(RoundedRectangle(cornerRadius: actionButtonRadius, style: .continuous).fill(Color(hex: link.accentHex)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -359,7 +381,7 @@ public struct PeekIslandView: View {
                 Text(appState.widgets.formattedPomodoro)
                     .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
-                Text("\(appState.widgets.pomodoroModeLabel) · \(appState.widgets.isPomodoroRunning ? "计时进行中" : "已暂停")")
+                Text("\(appState.widgets.pomodoroModeLabel) · \(appState.widgets.isPomodoroRunning ? L10n.peekTimerRunning(lang) : L10n.peekTimerPaused(lang))")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.white.opacity(0.66))
             }
@@ -381,17 +403,17 @@ public struct PeekIslandView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help("展开工作台")
+                .help(L10n.peekExpandNook(lang))
 
                 Button {
                     appState.widgets.togglePomodoro()
                 } label: {
-                    Text(appState.widgets.isPomodoroRunning ? "暂停" : "继续")
+                    Text(appState.widgets.isPomodoroRunning ? L10n.peekPause(lang) : L10n.peekResume(lang))
                         .font(.system(size: 12.5, weight: .bold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 36)
-                        .background(Capsule().fill(Color(hex: "#FBBF24")))
+                        .background(RoundedRectangle(cornerRadius: actionButtonRadius, style: .continuous).fill(Color(hex: "#FBBF24")))
                 }
                 .buttonStyle(.plain)
             }

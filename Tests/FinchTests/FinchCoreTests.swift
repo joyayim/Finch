@@ -413,8 +413,8 @@ struct FinchCoreTests {
         """
         let sessions = AIAgentBridgeService.parseProcessListOutput(samplePS)
         #expect(sessions.count == 2)
-        #expect(sessions.contains(where: { $0.agent == "Antigravity" && $0.session == "PID 68672" && $0.status == "active" }))
-        #expect(sessions.contains(where: { $0.agent == "Claude Code" && $0.session == "PID 12345" && $0.status == "active" }))
+        #expect(sessions.contains(where: { $0.agent == "Antigravity" && $0.session == "PID 68672" && $0.status == "detected" }))
+        #expect(sessions.contains(where: { $0.agent == "Claude Code" && $0.session == "PID 12345" && $0.status == "detected" }))
         #expect(sessions.allSatisfy { !$0.agent.lowercased().contains("helper") })
     }
 
@@ -460,5 +460,341 @@ struct FinchCoreTests {
         prompter1.scriptText = "大家好，这是真实演讲稿"
         let prompter2 = PrompterService(storageDirectory: tempDir)
         #expect(prompter2.scriptText == "大家好，这是真实演讲稿")
+    }
+
+    @Test("Multi-Language Resolution, Exhaustive Translations & Live Switching")
+    @MainActor
+    func testMultiLanguageEngine() {
+        let originalLang = L10n.currentLanguage
+        defer { L10n.setCurrentLanguage(originalLang) }
+
+        #expect(ResolvedLanguage.resolve(preference: .system, preferredLanguages: ["zh-Hant-HK", "en"]) == .zhHant)
+        #expect(ResolvedLanguage.resolve(preference: .system, preferredLanguages: ["zh-Hans-CN"]) == .zhHans)
+        #expect(ResolvedLanguage.resolve(preference: .system, preferredLanguages: ["ja-JP", "en-US"]) == .ja)
+        #expect(ResolvedLanguage.resolve(preference: .system, preferredLanguages: ["en-US"]) == .en)
+        #expect(ResolvedLanguage.resolve(preference: .en, preferredLanguages: ["zh-Hant-HK"]) == .en)
+        #expect(ResolvedLanguage.resolve(preference: .ja, preferredLanguages: ["zh-Hans-CN"]) == .ja)
+
+        // Verify every catalog entry is non-empty in all 4 languages and English has no CJK characters
+        func containsCJK(_ text: String) -> Bool {
+            text.unicodeScalars.contains { scalar in
+                (0x4E00...0x9FFF).contains(scalar.value)
+                    || (0x3400...0x4DBF).contains(scalar.value)
+                    || (0x3040...0x30FF).contains(scalar.value)
+            }
+        }
+        #expect(!L10n.allEntries.isEmpty)
+        for (key, entry) in L10n.allEntries {
+            for lang in ResolvedLanguage.allCases {
+                #expect(!entry(lang).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Empty translation for \(key) in \(lang)")
+            }
+            #expect(!containsCJK(entry(.en)), "Unexpected CJK in English string for \(key): \(entry(.en))")
+        }
+
+        let suiteName = "com.finch.test.l10n.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults, startServices: false)
+        var callbackCount = 0
+        state.onLanguageChanged = { callbackCount += 1 }
+
+        state.appLanguage = .en
+        #expect(callbackCount == 1)
+        #expect(state.resolvedLanguage == .en)
+        #expect(IslandTab.tray.localizedTitle(in: .en) == "Tray")
+        #expect(SettingsTab.general.windowTitle(in: .en) == "General")
+        #expect(state.widgets.pomodoroModeLabel == "Focus")
+
+        state.appLanguage = .ja
+        #expect(callbackCount == 2)
+        #expect(state.resolvedLanguage == .ja)
+        #expect(IslandTab.calendar.localizedTitle(in: .ja) == "カレンダー")
+        #expect(state.widgets.pomodoroModeLabel == "集中")
+
+        state.appLanguage = .zhHant
+        #expect(callbackCount == 3)
+        #expect(SettingsTab.general.windowTitle(in: .zhHant) == "一般")
+        #expect(state.widgets.pomodoroModeLabel == "專注")
+
+        state.appLanguage = .zhHans
+        #expect(callbackCount == 4)
+        #expect(SettingsTab.general.windowTitle(in: .zhHans) == "通用")
+        #expect(state.widgets.pomodoroModeLabel == "专注")
+    }
+
+    @Test("Mac Preferences SettingsView Renders All 10 Tabs & Persists/Resets Settings")
+    @MainActor
+    func testMacPreferencesWindowAndReset() {
+        let originalLang = L10n.currentLanguage
+        defer { L10n.setCurrentLanguage(originalLang) }
+
+        let suiteName = "com.finch.test.settings.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults, startServices: false)
+        let controller = SettingsWindowController(appState: state)
+        let host = NSHostingView(rootView: SettingsView(appState: state))
+        host.frame = NSRect(x: 0, y: 0, width: SettingsWindowController.defaultWidth, height: 780)
+
+        for lang in AppLanguage.allCases where lang != .system {
+            state.appLanguage = lang
+            for tab in SettingsTab.allCases {
+                state.selectedSettingsTab = tab
+                controller.animateToTab(tab, animated: false)
+                #expect(controller.window?.title == tab.windowTitle(in: state.resolvedLanguage))
+                host.layoutSubtreeIfNeeded()
+            }
+        }
+
+        // Verify persistence
+        state.preferRoundButtons = false
+        state.preventCloseOnMouseLeaveWhileTyping = false
+        state.lockWhileTyping = true
+        state.widgetPadding = 16.0
+        state.virtualIslandEnabled = true
+        state.virtualIslandWidth = 212.0
+        state.virtualIslandHeightOffset = 14.0
+        state.transparentVirtualIsland = true
+        state.fullscreenBehavior = .allScreens
+        state.mediaSourcePreference = .spotify
+        state.showMenuBarIcon = false
+        state.meetingAlertLeadMinutes = 30
+        state.pullDownToExpandEnabled = false
+        state.swipeUpToCollapseEnabled = false
+        state.horizontalSwipeTabsEnabled = false
+        state.showMirrorInDock = false
+        state.clipboardMonitoringEnabled = false
+        state.dragToTopOpensTray = false
+        state.shakeToOpenTray = false
+
+        let reloaded = AppState(defaults: defaults, startServices: false)
+        #expect(reloaded.preferRoundButtons == false)
+        #expect(reloaded.preventCloseOnMouseLeaveWhileTyping == false)
+        #expect(reloaded.lockWhileTyping == true)
+        #expect(reloaded.widgetPadding == 16.0)
+        #expect(reloaded.virtualIslandEnabled == true)
+        #expect(reloaded.virtualIslandWidth == 212.0)
+        #expect(reloaded.virtualIslandHeightOffset == 14.0)
+        #expect(reloaded.transparentVirtualIsland == true)
+        #expect(reloaded.fullscreenBehavior == .allScreens)
+        #expect(reloaded.mediaSourcePreference == .spotify)
+        #expect(reloaded.showMenuBarIcon == false)
+        #expect(reloaded.meetingAlertLeadMinutes == 30)
+        #expect(reloaded.pullDownToExpandEnabled == false)
+        #expect(reloaded.swipeUpToCollapseEnabled == false)
+        #expect(reloaded.horizontalSwipeTabsEnabled == false)
+        #expect(reloaded.showMirrorInDock == false)
+        #expect(reloaded.clipboardMonitoringEnabled == false)
+        #expect(reloaded.dragToTopOpensTray == false)
+        #expect(reloaded.shakeToOpenTray == false)
+
+        // Verify resetAllSettings restores defaults
+        reloaded.resetAllSettings()
+        #expect(reloaded.appLanguage == .system)
+        #expect(reloaded.preferRoundButtons == true)
+        #expect(reloaded.preventCloseOnMouseLeaveWhileTyping == true)
+        #expect(reloaded.lockWhileTyping == false)
+        #expect(reloaded.widgetPadding == 12.0)
+        #expect(reloaded.virtualIslandEnabled == false)
+        #expect(reloaded.virtualIslandWidth == 184.0)
+        #expect(reloaded.virtualIslandHeightOffset == 8.0)
+        #expect(reloaded.transparentVirtualIsland == false)
+        #expect(reloaded.fullscreenBehavior == .notchedScreensOnly)
+        #expect(reloaded.mediaSourcePreference == .system)
+        #expect(reloaded.showMenuBarIcon == true)
+        #expect(reloaded.meetingAlertLeadMinutes == 60)
+        #expect(reloaded.pullDownToExpandEnabled == true)
+        #expect(reloaded.swipeUpToCollapseEnabled == true)
+        #expect(reloaded.horizontalSwipeTabsEnabled == true)
+        #expect(reloaded.showMirrorInDock == true)
+        #expect(reloaded.clipboardMonitoringEnabled == true)
+        #expect(reloaded.dragToTopOpensTray == true)
+        #expect(reloaded.shakeToOpenTray == true)
+    }
+
+    @Test("Native Dynamic Island Coexistence, Hover Corridor Bridge & Unified Morphing")
+    @MainActor
+    func testNativeDynamicIslandCoexistenceAndHoverMorphing() {
+        let suiteName = "com.finch.test.hovermorph.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults, startServices: false)
+        state.metrics = .fallbackM5Pro14
+        state.compactStyle = .companionPill
+        state.expansionMode = .compact
+        state.hoverOpensWorkspace = true
+        state.aiAgents.setDemoMode(true)
+        state.nowPlaying.setDemoMode(true)
+
+        let host = PassThroughHostingView(rootView: DynamicIslandRootView(appState: state))
+        host.frame = CGRect(origin: .zero, size: AppState.canvasSize)
+        host.activeHitRectsProvider = { state.activeHitRects(in: AppState.canvasSize) }
+        host.exclusionRectProvider = { state.nativeIslandExclusionRect(in: AppState.canvasSize) }
+
+        // 1. Native Dynamic Island center ALWAYS yields to macOS across all modes
+        for mode in ExpansionMode.allCases {
+            state.expansionMode = mode
+            #expect(state.isCanvasPointInNativeIsland(CGPoint(x: 400, y: 20)) == true)
+            #expect(state.isCanvasPointInHoverKeepAliveZone(CGPoint(x: 400, y: 20)) == false)
+            host.layoutSubtreeIfNeeded()
+        }
+
+        // 2. Wing-to-card bridge & card-to-dock gap keep hover alive without obstructing menu bar clicks
+        state.expansionMode = .expanded
+        state.selectedTab = .nook
+        let expandedFrame = state.currentIslandCanvasFrame(in: AppState.canvasSize)
+        #expect(state.isCanvasPointInHoverKeepAliveZone(CGPoint(x: 450, y: 44)) == true)
+        #expect(state.isCanvasPointInHoverKeepAliveZone(CGPoint(x: 400, y: expandedFrame.maxY + 5)) == true)
+        #expect(host.hitTestTopDown(CGPoint(x: 450, y: 20)) == false)
+
+        // 3. Smart hover wing routing
+        #expect(state.preferredTabForHover(wing: .left) == .lyrics)
+        #expect(state.preferredTabForHover(wing: .right) == .agents)
+
+        // 4. Verify zero CABackdropLayer / SDFLayer after unifying the morphing shell
+        let win = NSPanel(
+            contentRect: NSRect(x: -2000, y: -2000, width: AppState.canvasSize.width, height: AppState.canvasSize.height),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        win.contentView = host
+        for mode in [ExpansionMode.compact, .peek, .expanded, .compact] {
+            state.expansionMode = mode
+            win.displayIfNeeded()
+            host.layoutSubtreeIfNeeded()
+        }
+
+        func containsBackdropLayer(in layer: CALayer?) -> Bool {
+            guard let layer else { return false }
+            let typeName = String(describing: type(of: layer))
+            if typeName.contains("CABackdropLayer") || typeName.contains("SDFLayer") {
+                return true
+            }
+            return (layer.sublayers ?? []).contains(where: { containsBackdropLayer(in: $0) })
+        }
+        #expect(containsBackdropLayer(in: host.layer) == false)
+    }
+
+    @Test("Symmetrical Dual Wings, 3-Tier Dynamic Shrinking & Zero Native Popover Hijack")
+    @MainActor
+    func testSymmetricalDualWingsAndDynamicShrinking() {
+        let suiteName = "com.finch.test.dualwings.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults, startServices: false)
+        state.metrics = .fallbackM5Pro14
+        state.compactStyle = .mergedWings
+        state.expansionMode = .compact
+
+        let host = PassThroughHostingView(rootView: DynamicIslandRootView(appState: state))
+        host.frame = CGRect(origin: .zero, size: AppState.canvasSize)
+        host.activeHitRectsProvider = { state.activeHitRects(in: AppState.canvasSize) }
+        host.exclusionRectProvider = { state.nativeIslandExclusionRect(in: AppState.canvasSize) }
+
+        // 1. Idle Native Dynamic Island -> full symmetrical wings
+        #expect(state.wingCompactness == .expandedWings)
+        #expect(state.effectiveClearanceWidth == 144.0)
+        #expect(state.mergedSingleWingWidth == 118.0)
+
+        state.compactStyle = .companionPill
+        let leftIdle = state.companionLeftFrame(in: AppState.canvasSize)
+        let rightIdle = state.companionRightFrame(in: AppState.canvasSize)
+        #expect(leftIdle != nil)
+        if let l = leftIdle {
+            #expect(abs((l.maxX + rightIdle.minX) / 2.0 - 400.0) < 0.01)
+            #expect(l.intersects(state.nativeIslandExclusionRect(in: AppState.canvasSize)) == false)
+            #expect(rightIdle.intersects(state.nativeIslandExclusionRect(in: AppState.canvasSize)) == false)
+        }
+        state.compactStyle = .mergedWings
+
+        // Center-below pull-down sensor MUST pass through on native Dynamic Island Macs!
+        #expect(host.hitTestTopDown(CGPoint(x: 400, y: 45)) == false)
+
+        // 2. Active Music (like user's screenshot where native island widens to 143.5pt) -> compactIcons
+        state.systemActivity.isSystemAudioOutputActive = true
+        #expect(state.wingCompactness == .compactIcons)
+        #expect(state.effectiveClearanceWidth >= 170.0)
+        #expect(state.mergedSingleWingWidth == 58.0)
+        #expect(state.mergedCompactFrame(in: AppState.canvasSize).width < 380.0)
+        let exclMusic = state.nativeIslandExclusionRect(in: AppState.canvasSize)
+        #expect(state.mergedLeftWingFrame(in: AppState.canvasSize).intersects(exclMusic) == false)
+        #expect(state.mergedRightWingFrame(in: AppState.canvasSize).intersects(exclMusic) == false)
+        host.layoutSubtreeIfNeeded()
+
+        // 3. Hovering / Controlling Native Dynamic Island -> yieldedMicro
+        state.isInteractingWithNativeIsland = true
+        #expect(state.wingCompactness == .yieldedMicro)
+        #expect(state.effectiveClearanceWidth >= 204.0)
+        #expect(state.mergedSingleWingWidth == 40.0)
+        let exclYield = state.nativeIslandExclusionRect(in: AppState.canvasSize)
+        #expect(state.mergedLeftWingFrame(in: AppState.canvasSize).intersects(exclYield) == false)
+        #expect(state.mergedRightWingFrame(in: AppState.canvasSize).intersects(exclYield) == false)
+        host.layoutSubtreeIfNeeded()
+    }
+
+    @Test("Apple Music Cascading Lyrics Window, Progress Sweep & Zero Backdrop Layers")
+    @MainActor
+    func testCascadingLyricsWindowAndZeroBackdrop() {
+        let suiteName = "com.finch.test.lyricswave.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults, startServices: false)
+        state.expansionMode = .expanded
+        state.selectedTab = .lyrics
+        state.nowPlaying.setDemoMode(true)
+        state.nowPlaying.elapsed = 0.0
+
+        // Line 0 starts at 0.0, Line 1 starts at 12.0, Line 2 starts at 24.0
+        let win0 = state.nowPlaying.visibleLyricWindow(radius: 3)
+        #expect(state.nowPlaying.activeLyricIndex == 0)
+        #expect(win0.contains(where: { $0.line.id == 1 }))
+        let pStart = state.nowPlaying.activeLyricProgress
+        state.nowPlaying.elapsed = 6.0
+        let pMid = state.nowPlaying.activeLyricProgress
+        #expect(pMid > pStart && pMid < 1.0)
+
+        // Advance to line 1 — same line.id == 1 MUST stay in window for smooth vertical motion
+        state.nowPlaying.elapsed = 12.5
+        let win1 = state.nowPlaying.visibleLyricWindow(radius: 3)
+        #expect(state.nowPlaying.activeLyricIndex == 1)
+        #expect(win1.contains(where: { $0.line.id == 0 }))
+        #expect(win1.contains(where: { $0.line.id == 1 }))
+        #expect(win1.contains(where: { $0.line.id == 2 }))
+
+        // Render both Immersive & Split modes across 3 transitions with zero CABackdropLayer
+        let host = NSHostingView(rootView: DynamicIslandRootView(appState: state))
+        host.frame = NSRect(x: 0, y: 0, width: AppState.canvasSize.width, height: AppState.canvasSize.height)
+        let panel = NSPanel(
+            contentRect: NSRect(x: -2000, y: -2000, width: AppState.canvasSize.width, height: AppState.canvasSize.height),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentView = host
+
+        for immersive in [true, false] {
+            state.lyricsImmersiveMode = immersive
+            for t in [2.0, 14.0, 26.0] {
+                state.nowPlaying.elapsed = t
+                panel.displayIfNeeded()
+                host.layoutSubtreeIfNeeded()
+            }
+        }
+
+        func containsBackdropLayer(in layer: CALayer?) -> Bool {
+            guard let layer else { return false }
+            let typeName = String(describing: type(of: layer))
+            if typeName.contains("CABackdropLayer") || typeName.contains("SDFLayer") {
+                return true
+            }
+            return (layer.sublayers ?? []).contains(where: { containsBackdropLayer(in: $0) })
+        }
+        #expect(containsBackdropLayer(in: host.layer) == false)
     }
 }

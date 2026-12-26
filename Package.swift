@@ -24,7 +24,9 @@ let package = Package(
                 .linkedFramework("Network"),
                 .linkedFramework("IOKit"),
                 .linkedFramework("UniformTypeIdentifiers"),
-                .linkedFramework("QuartzCore")
+                .linkedFramework("QuartzCore"),
+                .linkedFramework("ServiceManagement"),
+                .linkedFramework("CoreAudio")
             ]
         ),
         .executableTarget(

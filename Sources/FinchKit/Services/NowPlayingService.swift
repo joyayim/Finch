@@ -90,7 +90,7 @@ public enum LyricsParser {
         guard !lines.isEmpty else { return nil }
         var best: Int?
         for (idx, line) in lines.enumerated() {
-            if line.time <= elapsed + 0.05 {
+            if line.time <= elapsed + 0.12 {
                 best = idx
             } else {
                 break
@@ -111,14 +111,18 @@ public final class NowPlayingService {
     public var isLoadingLyrics: Bool = false
     public var spectrumBins: [CGFloat] = Array(repeating: 0.20, count: 12)
     public var demoModeEnabled: Bool = false
+    public var mediaSourcePreference: MediaSourcePreference = .system
+    public var hoveredLyricID: Int? = nil
 
     private var demoTracks: [TrackInfo]
     private var demoTrackIndex: Int = 0
     private var tickTimer: Timer?
+    private var lastTickUptime: TimeInterval = ProcessInfo.processInfo.systemUptime
     private var syncTimer: Timer?
     private var refreshTask: Task<Void, Never>?
     private var metadataTask: Task<Void, Never>?
     private var artworkCache: [String: NSImage] = [:]
+    private var accentCache: [String: (String, String)] = [:]
     private var phase: Double = 0
     private var observers: [NSObjectProtocol] = []
 
@@ -141,6 +145,32 @@ public final class NowPlayingService {
         LyricsParser.activeLineIndex(in: effectiveLyrics, at: elapsed) ?? 0
     }
 
+    /// Smooth 0...1 progress across the currently active lyric line (for real-time karaoke luminance sweep).
+    public var activeLyricProgress: Double {
+        let lines = effectiveLyrics
+        let idx = activeLyricIndex
+        guard idx >= 0 && idx < lines.count else { return 0 }
+        let start = lines[idx].time
+        let end: TimeInterval
+        if idx + 1 < lines.count && lines[idx + 1].time < 9000 {
+            end = max(start + 0.6, lines[idx + 1].time)
+        } else {
+            end = max(start + 3.0, min(currentTrack.duration, start + 5.0))
+        }
+        return min(1.0, max(0.0, (elapsed - start) / (end - start)))
+    }
+
+    /// Persistent-ID lyric window including an outer invisible buffer ring so lines glide in/out smoothly.
+    public func visibleLyricWindow(radius: Int = 3) -> [(index: Int, line: LyricLine)] {
+        let lines = effectiveLyrics
+        guard !lines.isEmpty else { return [] }
+        let active = activeLyricIndex
+        let low = max(0, active - radius)
+        let high = min(lines.count - 1, active + radius)
+        guard low <= high else { return [] }
+        return (low...high).map { ($0, lines[$0]) }
+    }
+
     public var effectiveLyrics: [LyricLine] {
         guard hasActiveTrack else { return [] }
         if !currentTrack.lyrics.isEmpty {
@@ -148,14 +178,14 @@ public final class NowPlayingService {
         }
         if isLoadingLyrics {
             return [
-                LyricLine(id: 0, time: 0, text: "正在获取同步歌词…"),
+                LyricLine(id: 0, time: 0, text: L10n.lyricsLoading(L10n.currentLanguage)),
                 LyricLine(id: 1, time: 9999, text: "\(currentTrack.title) — \(currentTrack.artist)")
             ]
         }
         let meta = currentTrack.album.isEmpty ? currentTrack.artist : "\(currentTrack.artist) · \(currentTrack.album)"
         return [
             LyricLine(id: 0, time: 0, text: currentTrack.title),
-            LyricLine(id: 1, time: 9999, text: "\(meta) · 暂无同步歌词")
+            LyricLine(id: 1, time: 9999, text: "\(meta) · \(L10n.lyricsNoSynced(L10n.currentLanguage))")
         ]
     }
 
@@ -224,8 +254,9 @@ public final class NowPlayingService {
 
         pollExternalPlayers()
 
+        lastTickUptime = ProcessInfo.processInfo.systemUptime
         tickTimer?.invalidate()
-        tickTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+        tickTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
 
@@ -250,9 +281,13 @@ public final class NowPlayingService {
     }
 
     private func tick() {
-        phase += 0.14
+        let now = ProcessInfo.processInfo.systemUptime
+        let dt = min(0.20, max(0.0, now - lastTickUptime))
+        lastTickUptime = now
+
+        phase += dt * 1.75
         if isPlaying && hasActiveTrack {
-            elapsed += 0.08
+            elapsed += dt
             if isUsingRealPlayer && elapsed > currentTrack.duration {
                 elapsed = currentTrack.duration
             } else if !isUsingRealPlayer && demoModeEnabled && elapsed >= currentTrack.duration {
@@ -264,7 +299,7 @@ public final class NowPlayingService {
                 return CGFloat(min(1.0, max(0.16, wave)))
             }
         } else {
-            spectrumBins = spectrumBins.map { max(0.12, $0 * 0.86) }
+            spectrumBins = spectrumBins.map { max(0.12, $0 * 0.90) }
         }
     }
 
@@ -337,9 +372,16 @@ public final class NowPlayingService {
 
     private func activePlayerBundleID() -> String? {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        if running.contains("com.spotify.client") { return "com.spotify.client" }
-        if running.contains("com.apple.Music") { return "com.apple.Music" }
-        return nil
+        switch mediaSourcePreference {
+        case .spotify:
+            return running.contains("com.spotify.client") ? "com.spotify.client" : nil
+        case .appleMusic:
+            return running.contains("com.apple.Music") ? "com.apple.Music" : nil
+        case .system:
+            if running.contains("com.spotify.client") { return "com.spotify.client" }
+            if running.contains("com.apple.Music") { return "com.apple.Music" }
+            return nil
+        }
     }
 
     private func runPlayerCommand(action: String) {
@@ -351,8 +393,10 @@ public final class NowPlayingService {
 
     public func pollExternalPlayers() {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        let musicRunning = running.contains("com.apple.Music")
-        let spotifyRunning = running.contains("com.spotify.client")
+        let allowSpotify = (mediaSourcePreference == .system || mediaSourcePreference == .spotify)
+        let allowMusic = (mediaSourcePreference == .system || mediaSourcePreference == .appleMusic)
+        let musicRunning = allowMusic && running.contains("com.apple.Music")
+        let spotifyRunning = allowSpotify && running.contains("com.spotify.client")
 
         guard musicRunning || spotifyRunning else {
             isUsingRealPlayer = false
@@ -369,22 +413,36 @@ public final class NowPlayingService {
         refreshTask?.cancel()
         refreshTask = Task.detached { [weak self] in
             var result: (String, String, String, String, Bool, Double, Double, String)?
+            let t0 = ProcessInfo.processInfo.systemUptime
             if spotifyRunning, let parsed = Self.queryPlayer(appName: "Spotify") {
                 result = parsed
             } else if musicRunning, let parsed = Self.queryPlayer(appName: "Music") {
                 result = parsed
             }
+            let t1 = ProcessInfo.processInfo.systemUptime
+            let queryLatency = max(0, t1 - t0)
             await MainActor.run {
                 guard let self else { return }
                 if let (source, title, artist, album, playing, pos, dur, artURL) = result, !title.isEmpty {
+                    let compensatedPos = playing ? (pos + queryLatency * 0.5) : pos
                     let trackID = "\(source)-\(title)-\(artist)"
                     let sameTrack = self.isUsingRealPlayer && self.currentTrack.id == trackID
                     self.isUsingRealPlayer = true
                     self.isPlaying = playing
+                    self.lastTickUptime = ProcessInfo.processInfo.systemUptime
 
                     if sameTrack {
-                        if !playing || abs(self.elapsed - pos) > 1.2 {
-                            self.elapsed = pos
+                        let drift = compensatedPos - self.elapsed
+                        if !playing || abs(drift) > 1.35 {
+                            self.elapsed = compensatedPos
+                        } else if drift > 0.06 {
+                            self.elapsed += drift * 0.45
+                        } else if drift < -0.18 {
+                            // Never snap backward across the current active line's start time during smooth playback
+                            let lines = self.effectiveLyrics
+                            let activeIdx = self.activeLyricIndex
+                            let floorTime = lines.indices.contains(activeIdx) ? lines[activeIdx].time : 0
+                            self.elapsed = max(floorTime, self.elapsed + drift * 0.35)
                         }
                         if abs(self.currentTrack.duration - dur) > 1.0 && dur > 0 {
                             self.currentTrack = TrackInfo(
@@ -401,20 +459,22 @@ public final class NowPlayingService {
                             )
                         }
                     } else {
+                        let cachedAccent = self.accentCache[trackID]
                         let newTrack = TrackInfo(
                             id: trackID,
                             title: title,
                             artist: artist.isEmpty ? source : artist,
                             album: album,
                             duration: max(dur, 1),
-                            accentStartHex: source == "Spotify" ? "#1DB954" : "#FA243C",
-                            accentEndHex: source == "Spotify" ? "#0EA5E9" : "#7C3AED",
+                            accentStartHex: cachedAccent?.0 ?? (source == "Spotify" ? "#1DB954" : "#FA243C"),
+                            accentEndHex: cachedAccent?.1 ?? (source == "Spotify" ? "#0EA5E9" : "#7C3AED"),
                             sourceApp: source,
                             lyrics: [],
                             artworkURL: artURL.isEmpty ? nil : artURL
                         )
                         self.currentTrack = newTrack
-                        self.elapsed = pos
+                        self.elapsed = compensatedPos
+                        self.hoveredLyricID = nil
                         self.artworkImage = self.artworkCache[trackID]
                         self.loadArtworkAndLyrics(for: newTrack)
                     }
@@ -445,11 +505,29 @@ public final class NowPlayingService {
             if cachedArt == nil {
                 if let artData = await Self.fetchArtworkData(for: track),
                    let image = NSImage(data: artData) {
+                    let extracted = Self.extractAccentColors(from: image)
                     await MainActor.run {
                         guard let self else { return }
                         self.artworkCache[expectedID] = image
+                        if let extracted {
+                            self.accentCache[expectedID] = extracted
+                        }
                         if self.currentTrack.id == expectedID {
                             self.artworkImage = image
+                            if let extracted {
+                                self.currentTrack = TrackInfo(
+                                    id: self.currentTrack.id,
+                                    title: self.currentTrack.title,
+                                    artist: self.currentTrack.artist,
+                                    album: self.currentTrack.album,
+                                    duration: self.currentTrack.duration,
+                                    accentStartHex: extracted.startHex,
+                                    accentEndHex: extracted.endHex,
+                                    sourceApp: self.currentTrack.sourceApp,
+                                    lyrics: self.currentTrack.lyrics,
+                                    artworkURL: self.currentTrack.artworkURL
+                                )
+                            }
                         }
                     }
                 }
@@ -461,21 +539,83 @@ public final class NowPlayingService {
                 guard let self, self.currentTrack.id == expectedID else { return }
                 self.isLoadingLyrics = false
                 if !lyrics.isEmpty {
+                    let current = self.currentTrack
                     self.currentTrack = TrackInfo(
-                        id: track.id,
-                        title: track.title,
-                        artist: track.artist,
-                        album: track.album,
-                        duration: track.duration,
-                        accentStartHex: track.accentStartHex,
-                        accentEndHex: track.accentEndHex,
-                        sourceApp: track.sourceApp,
+                        id: current.id,
+                        title: current.title,
+                        artist: current.artist,
+                        album: current.album,
+                        duration: current.duration,
+                        accentStartHex: current.accentStartHex,
+                        accentEndHex: current.accentEndHex,
+                        sourceApp: current.sourceApp,
                         lyrics: lyrics,
-                        artworkURL: track.artworkURL
+                        artworkURL: current.artworkURL
                     )
                 }
             }
         }
+    }
+
+    private nonisolated static func extractAccentColors(from image: NSImage) -> (startHex: String, endHex: String)? {
+        guard let tiff = image.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiff) else { return nil }
+        let sampleW = 12
+        let sampleH = 12
+        guard let target = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: sampleW,
+            pixelsHigh: sampleH,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else { return nil }
+
+        NSGraphicsContext.saveGraphicsState()
+        if let ctx = NSGraphicsContext(bitmapImageRep: target) {
+            NSGraphicsContext.current = ctx
+            bitmap.draw(in: NSRect(x: 0, y: 0, width: sampleW, height: sampleH))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+
+        var candidates: [(color: NSColor, score: CGFloat)] = []
+        for y in 0..<sampleH {
+            for x in 0..<sampleW {
+                guard let c = target.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                let h = c.hueComponent
+                let s = c.saturationComponent
+                let b = c.brightnessComponent
+                let score = s * (1.0 - abs(b - 0.58))
+                if score > 0.08 && b > 0.14 && b < 0.96 {
+                    let tuned = NSColor(
+                        hue: h,
+                        saturation: min(0.88, max(0.38, s * 1.15)),
+                        brightness: min(0.92, max(0.45, b * 1.1)),
+                        alpha: 1.0
+                    )
+                    candidates.append((tuned, score))
+                }
+            }
+        }
+        guard !candidates.isEmpty else { return nil }
+        candidates.sort { $0.score > $1.score }
+        let primary = candidates[0].color
+        let secondary = candidates.first(where: { c in
+            let dh = abs(c.color.hueComponent - primary.hueComponent)
+            return min(dh, 1.0 - dh) > 0.09
+        })?.color ?? candidates[min(candidates.count - 1, candidates.count / 2)].color
+
+        func toHex(_ c: NSColor) -> String {
+            let r = Int((c.redComponent * 255).rounded())
+            let g = Int((c.greenComponent * 255).rounded())
+            let b = Int((c.blueComponent * 255).rounded())
+            return String(format: "#%02X%02X%02X", max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)))
+        }
+        return (toHex(primary), toHex(secondary))
     }
 
     private nonisolated static func fetchArtworkData(for track: TrackInfo) async -> Data? {

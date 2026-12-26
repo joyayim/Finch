@@ -7,6 +7,8 @@ public struct WidgetsBentoView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
     public var body: some View {
         HStack(spacing: 10) {
             todosCard
@@ -14,8 +16,8 @@ public struct WidgetsBentoView: View {
             shortcutsCard
                 .frame(width: 176)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, appState.widgetPadding + 2)
+        .padding(.vertical, appState.widgetPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -23,14 +25,14 @@ public struct WidgetsBentoView: View {
         @Bindable var widgets = appState.widgets
         return VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Label("快捷待办", systemImage: "checklist")
+                Label(L10n.widgetTodos(lang), systemImage: "checklist")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color(hex: "#38BDF8"))
                 Spacer()
                 Button {
                     Task { await appState.widgets.syncAppleReminders() }
                 } label: {
-                    Text(appState.widgets.isSyncingReminders ? "同步中…" : "同步提醒")
+                    Text(appState.widgets.isSyncingReminders ? L10n.widgetsSyncing(lang) : L10n.widgetsSyncReminders(lang))
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(Color(hex: "#38BDF8"))
                         .padding(.horizontal, 7)
@@ -44,7 +46,7 @@ public struct WidgetsBentoView: View {
             }
 
             HStack(spacing: 5) {
-                TextField("添加新待办…", text: $widgets.newTodoText)
+                TextField(L10n.widgetsAddTodoPlaceholder(lang), text: $widgets.newTodoText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.white)
@@ -61,7 +63,7 @@ public struct WidgetsBentoView: View {
             .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(0.08)))
 
             if appState.widgets.todos.isEmpty {
-                Text("暂无待办事项 · 回车添加或同步系统提醒")
+                Text(L10n.widgetsEmptyTodos(lang))
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.42))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -106,12 +108,12 @@ public struct WidgetsBentoView: View {
     private var notesCard: some View {
         @Bindable var widgets = appState.widgets
         return VStack(alignment: .leading, spacing: 6) {
-            Label("随手记", systemImage: "note.text")
+            Label(L10n.widgetNotes(lang), systemImage: "note.text")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color(hex: "#A78BFA"))
             ZStack(alignment: .topLeading) {
                 if widgets.noteText.isEmpty {
-                    Text("在此输入真实备忘、灵感或会议速记（自动本地保存）…")
+                    Text(L10n.widgetsNotesPlaceholder(lang))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.34))
                         .padding(.horizontal, 5)
@@ -132,7 +134,7 @@ public struct WidgetsBentoView: View {
 
     private var shortcutsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("快捷指令", systemImage: "command")
+            Label(L10n.widgetShortcuts(lang), systemImage: "command")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color(hex: "#34D399"))
 
@@ -144,16 +146,16 @@ public struct WidgetsBentoView: View {
                         }.buttonStyle(.plain)
                     }
 
-                    Button { appState.widgets.startPomodoroPreset(minutes: 25, label: "专注") } label: {
-                        actionTile("专注 25m", icon: "timer", accent: "#FBBF24")
+                    Button { appState.widgets.startPomodoroPreset(minutes: 25, mode: .focus) } label: {
+                        actionTile(L10n.widgetsFocus25(lang), icon: "timer", accent: "#FBBF24")
                     }.buttonStyle(.plain)
 
                     Button { appState.trayAndClipboard.shareViaAirDrop() } label: {
-                        actionTile("AirDrop 文件仓", icon: "paperplane.fill", accent: "#38BDF8")
+                        actionTile(L10n.widgetsAirDropTray(lang), icon: "paperplane.fill", accent: "#38BDF8")
                     }.buttonStyle(.plain)
 
                     Button { appState.trayAndClipboard.clearUnpinnedClipboard() } label: {
-                        actionTile("清理剪贴板", icon: "trash", accent: "#94A3B8")
+                        actionTile(L10n.widgetsClearClipboard(lang), icon: "trash", accent: "#94A3B8")
                     }.buttonStyle(.plain)
                 }
             }

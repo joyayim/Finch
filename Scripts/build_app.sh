@@ -16,7 +16,7 @@ DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build -c release --packa
 
 echo "[2/4] Packaging Finch.app bundle (v${APP_VERSION})..."
 rm -rf "${APP_DIR}"
-mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
+mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${RESOURCES_DIR}/en.lproj" "${RESOURCES_DIR}/zh-Hans.lproj" "${RESOURCES_DIR}/zh-Hant.lproj" "${RESOURCES_DIR}/ja.lproj"
 
 cp "${ROOT_DIR}/.build/release/Finch" "${MACOS_DIR}/Finch"
 chmod +x "${MACOS_DIR}/Finch"
@@ -36,7 +36,14 @@ cat > "${CONTENTS_DIR}/Info.plist" << PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key>
-    <string>zh_CN</string>
+    <string>zh-Hans</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>zh-Hans</string>
+        <string>zh-Hant</string>
+        <string>ja</string>
+    </array>
     <key>CFBundleExecutable</key>
     <string>Finch</string>
     <key>CFBundleIconFile</key>
@@ -78,6 +85,38 @@ cat > "${CONTENTS_DIR}/Info.plist" << PLIST
 </dict>
 </plist>
 PLIST
+
+cat > "${RESOURCES_DIR}/zh-Hans.lproj/InfoPlist.strings" << 'STRINGS'
+"NSCalendarsFullAccessUsageDescription" = "Finch 需要读取你的系统日历以在灵动岛展示即将开始的会议并提供一键入会按钮。";
+"NSRemindersFullAccessUsageDescription" = "Finch 需要读取你的提醒事项以在工作台同步待办清单。";
+"NSCameraUsageDescription" = "Finch 需要使用前置摄像头提供灵动岛镜像（Mirror）功能，离开该页面会自动关闭镜头。";
+"NSMicrophoneUsageDescription" = "Finch 仅在提词器开启“语音跟随”时读取麦克风音量用于自动调节字幕滚动速度。";
+"NSAppleEventsUsageDescription" = "Finch 需要与 Apple Music 或 Spotify 通信以同步播放状态、音量与封面，并调节系统音量。";
+STRINGS
+
+cat > "${RESOURCES_DIR}/zh-Hant.lproj/InfoPlist.strings" << 'STRINGS'
+"NSCalendarsFullAccessUsageDescription" = "Finch 需要讀取你的系統行事曆以在靈動島展示即將開始的會議並提供一鍵入會按鈕。";
+"NSRemindersFullAccessUsageDescription" = "Finch 需要讀取你的提醒事項以在工作台同步待辦清單。";
+"NSCameraUsageDescription" = "Finch 需要使用前鏡頭提供靈動島鏡像（Mirror）功能，離開該頁面會自動關閉鏡頭。";
+"NSMicrophoneUsageDescription" = "Finch 僅在提詞機開啟「語音跟隨」時讀取麥克風音量用於自動調節字幕捲動速度。";
+"NSAppleEventsUsageDescription" = "Finch 需要與 Apple Music 或 Spotify 通訊以同步播放狀態、音量與封面，並調節系統音量。";
+STRINGS
+
+cat > "${RESOURCES_DIR}/en.lproj/InfoPlist.strings" << 'STRINGS'
+"NSCalendarsFullAccessUsageDescription" = "Finch reads your Calendar to display upcoming meetings and provide one-click join buttons in the Dynamic Island.";
+"NSRemindersFullAccessUsageDescription" = "Finch reads your Reminders to sync your to-do list inside Nook.";
+"NSCameraUsageDescription" = "Finch uses the front camera for the Mirror feature and stops immediately when you leave the tab.";
+"NSMicrophoneUsageDescription" = "Finch listens to live microphone levels only when Voice Follow is enabled in the Prompter (never recorded).";
+"NSAppleEventsUsageDescription" = "Finch communicates with Apple Music or Spotify to sync playback status, artwork, and volume sliders.";
+STRINGS
+
+cat > "${RESOURCES_DIR}/ja.lproj/InfoPlist.strings" << 'STRINGS'
+"NSCalendarsFullAccessUsageDescription" = "Finch は次の会議とワンクリック参加ボタンをアイランドに表示するためカレンダーを読み取ります。";
+"NSRemindersFullAccessUsageDescription" = "Finch は Nook の ToDo リストを同期するためリマインダーを読み取ります。";
+"NSCameraUsageDescription" = "Finch はミラー機能のためフロントカメラを使用し、ページを離れると直ちに停止します。";
+"NSMicrophoneUsageDescription" = "Finch はプロンプターの音声追従が有効な間のみ音量レベルを解析します（録音しません）。";
+"NSAppleEventsUsageDescription" = "Finch は再生状態・アートワーク・音量を連携するため Apple Music または Spotify と通信します。";
+STRINGS
 
 echo "[3/4] Signing Finch.app (identity: ${SIGN_IDENTITY})..."
 if [[ "${SIGN_IDENTITY}" == "-" ]]; then

@@ -7,6 +7,8 @@ public struct NookWorkspaceView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
     public var body: some View {
         HStack(spacing: 10) {
             pomodoroRulerCard
@@ -18,8 +20,8 @@ public struct NookWorkspaceView: View {
             miniCalendarCard
                 .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, appState.widgetPadding + 2)
+        .padding(.vertical, appState.widgetPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -33,26 +35,26 @@ public struct NookWorkspaceView: View {
             HStack {
                 HStack(spacing: 3) {
                     Button {
-                        appState.widgets.startPomodoroPreset(minutes: 25, label: "专注")
+                        appState.widgets.startPomodoroPreset(minutes: 25, mode: .focus)
                     } label: {
-                        Text("专注")
+                        Text(L10n.nookFocus(lang))
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(appState.widgets.pomodoroModeLabel == "专注" ? .black : .white.opacity(0.65))
+                            .foregroundStyle(appState.widgets.pomodoroMode == .focus ? .black : .white.opacity(0.65))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(appState.widgets.pomodoroModeLabel == "专注" ? amber : Color.white.opacity(0.08)))
+                            .background(Capsule().fill(appState.widgets.pomodoroMode == .focus ? amber : Color.white.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
 
                     Button {
-                        appState.widgets.startPomodoroPreset(minutes: 5, label: "休息")
+                        appState.widgets.startPomodoroPreset(minutes: 5, mode: .rest)
                     } label: {
-                        Text("休息")
+                        Text(L10n.nookBreak(lang))
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(appState.widgets.pomodoroModeLabel == "休息" ? .black : .white.opacity(0.65))
+                            .foregroundStyle(appState.widgets.pomodoroMode == .rest ? .black : .white.opacity(0.65))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(appState.widgets.pomodoroModeLabel == "休息" ? Color(hex: "#34D399") : Color.white.opacity(0.08)))
+                            .background(Capsule().fill(appState.widgets.pomodoroMode == .rest ? Color(hex: "#34D399") : Color.white.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -113,7 +115,7 @@ public struct NookWorkspaceView: View {
                 Button {
                     appState.widgets.togglePomodoro()
                 } label: {
-                    Text(appState.widgets.isPomodoroRunning ? "暂停计时" : "开始专注")
+                    Text(appState.widgets.isPomodoroRunning ? L10n.nookPauseTimer(lang) : L10n.nookStartFocus(lang))
                         .font(.system(size: 11.5, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 30)
@@ -143,7 +145,7 @@ public struct NookWorkspaceView: View {
         VStack(spacing: 8) {
             pillSlider(
                 icon: appState.telemetry.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
-                label: "系统音量",
+                label: L10n.nookSystemVolume(lang),
                 value: appState.telemetry.outputVolume,
                 tint: Color(hex: "#38BDF8")
             ) { newVal in
@@ -161,7 +163,7 @@ public struct NookWorkspaceView: View {
 
             pillSlider(
                 icon: "bell.fill",
-                label: "提示音量",
+                label: L10n.nookAlertVolume(lang),
                 value: appState.telemetry.alertVolume,
                 tint: Color(hex: "#34D399")
             ) { newVal in
@@ -263,7 +265,7 @@ public struct NookWorkspaceView: View {
                     Text("\(appState.telemetry.memoryPercent)%")
                         .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(.white)
-                    Text("内存")
+                    Text(L10n.nookMemory(lang))
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.5))
                     Spacer(minLength: 0)
@@ -284,9 +286,9 @@ public struct NookWorkspaceView: View {
         let monthFmt = DateFormatter()
         let dayFmt = DateFormatter()
         let _ = {
-            monthFmt.locale = Locale(identifier: "zh_CN")
+            monthFmt.locale = lang.locale
             monthFmt.dateFormat = "MMM"
-            dayFmt.locale = Locale(identifier: "zh_CN")
+            dayFmt.locale = lang.locale
             dayFmt.dateFormat = "EEE"
         }()
 
@@ -311,7 +313,7 @@ public struct NookWorkspaceView: View {
                     let d = cal.date(byAdding: .day, value: delta, to: today) ?? today
                     let isToday = delta == 0
                     VStack(spacing: 2) {
-                        Text(dayFmt.string(from: d).replacingOccurrences(of: "周", with: ""))
+                        Text(dayFmt.string(from: d).replacingOccurrences(of: "周", with: "").replacingOccurrences(of: "週", with: ""))
                             .font(.system(size: 8.5, weight: .medium))
                             .foregroundStyle(isToday ? .white : .white.opacity(0.46))
                         Text(String(format: "%02d", cal.component(.day, from: d)))
@@ -347,7 +349,7 @@ public struct NookWorkspaceView: View {
                         Button {
                             appState.calendar.joinMeeting(next)
                         } label: {
-                            Text("入会")
+                            Text(L10n.nookJoinShort(lang))
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(.black)
                                 .padding(.horizontal, 8)
@@ -371,7 +373,7 @@ public struct NookWorkspaceView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "calendar.badge.plus")
                             .font(.system(size: 10.5, weight: .semibold))
-                        Text("连接系统日历")
+                        Text(L10n.compactConnectCalendar(lang))
                             .font(.system(size: 10.5, weight: .bold))
                     }
                     .foregroundStyle(.white)
@@ -380,7 +382,7 @@ public struct NookWorkspaceView: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                Text("今日暂无会议")
+                Text(L10n.nookNoMeetingsToday(lang))
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.45))
             }

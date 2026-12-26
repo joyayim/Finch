@@ -7,6 +7,8 @@ public struct PrompterView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
     public var body: some View {
         @Bindable var prompter = appState.prompter
         return VStack(spacing: 10) {
@@ -19,20 +21,20 @@ public struct PrompterView: View {
                         }
                     }
                     Divider()
-                    Button("新建讲稿") {
+                    Button(L10n.prompterNewScript(lang)) {
                         prompter.createNewDocument()
                     }
-                    Button("导入本地文稿 (.txt/.md)…") {
+                    Button(L10n.prompterImportFile(lang)) {
                         prompter.importDocumentFromOpenPanel()
                     }
-                    Button("从剪贴板导入") {
+                    Button(L10n.prompterImportClipboard(lang)) {
                         prompter.importFromClipboard()
                     }
                     Divider()
-                    Button(prompter.isEditing ? "完成编辑" : "编辑当前文稿") {
+                    Button(prompter.isEditing ? L10n.prompterFinishEdit(lang) : L10n.prompterEditCurrent(lang)) {
                         prompter.isEditing.toggle()
                     }
-                    Button("删除当前讲稿", role: .destructive) {
+                    Button(L10n.prompterDeleteScript(lang), role: .destructive) {
                         prompter.deleteCurrentDocument()
                     }
                 } label: {
@@ -54,7 +56,7 @@ public struct PrompterView: View {
                 Button {
                     prompter.isEditing.toggle()
                 } label: {
-                    Text(prompter.isEditing ? "完成" : "编辑")
+                    Text(prompter.isEditing ? L10n.prompterDone(lang) : L10n.prompterEdit(lang))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.75))
                         .padding(.horizontal, 9)
@@ -72,7 +74,7 @@ public struct PrompterView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "text.alignleft")
-                            Text("滚动")
+                            Text(L10n.prompterScrollMode(lang))
                         }
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(!prompter.voiceFollowEnabled ? .black : .white.opacity(0.7))
@@ -87,7 +89,7 @@ public struct PrompterView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "waveform")
-                            Text("语音")
+                            Text(L10n.prompterVoiceMode(lang))
                         }
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(prompter.voiceFollowEnabled ? .black : .white.opacity(0.7))
@@ -118,7 +120,7 @@ public struct PrompterView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help(appState.isLockedOpen ? "已锁定展开（演讲中不自动收起）" : "锁定展开状态")
+                .help(appState.isLockedOpen ? L10n.prompterLockHelpLocked(lang) : L10n.prompterLockHelpUnlocked(lang))
             }
 
             // Center fade-masked script viewport with optional 3-second countdown
@@ -131,17 +133,17 @@ public struct PrompterView: View {
                         .padding(10)
                 } else if prompter.scriptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     VStack(spacing: 10) {
-                        Text("还没有提词文稿")
+                        Text(L10n.prompterEmptyTitle(lang))
                             .font(.system(size: 13.5, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.86))
-                        Text("输入你的真实演讲稿、导入本地 .txt/.md 或直接从剪贴板粘贴")
+                        Text(L10n.prompterEmptySubtitle(lang))
                             .font(.system(size: 11))
                             .foregroundStyle(.white.opacity(0.5))
                         HStack(spacing: 8) {
                             Button {
                                 prompter.isEditing = true
                             } label: {
-                                Text("开始编写")
+                                Text(L10n.prompterStartWriting(lang))
                                     .font(.system(size: 11, weight: .bold))
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 14)
@@ -152,7 +154,7 @@ public struct PrompterView: View {
                             Button {
                                 prompter.importFromClipboard()
                             } label: {
-                                Text("从剪贴板导入")
+                                Text(L10n.prompterImportClipboard(lang))
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(.white.opacity(0.9))
                                     .padding(.horizontal, 12)
@@ -198,7 +200,7 @@ public struct PrompterView: View {
                     } else if !prompter.isPlaying && prompter.scrollOffset == 0 && !prompter.voiceFollowEnabled {
                         VStack(spacing: 3) {
                             Spacer()
-                            Text("轻点「开始」进入 3 秒准备倒计时")
+                            Text(L10n.prompterCountdownHint(lang))
                                 .font(.system(size: 10.5, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.55))
                                 .padding(.bottom, 6)
@@ -224,7 +226,7 @@ public struct PrompterView: View {
                     HStack(spacing: 5) {
                         Image(systemName: prompter.voiceFollowEnabled ? "mic.fill" : (prompter.isPlaying ? "pause.fill" : "play.fill"))
                             .font(.system(size: 11, weight: .bold))
-                        Text(prompter.voiceFollowEnabled ? "聆听中" : (prompter.isPlaying ? "暂停" : "开始"))
+                        Text(prompter.voiceFollowEnabled ? L10n.prompterListening(lang) : (prompter.isPlaying ? L10n.peekPause(lang) : L10n.prompterStart(lang)))
                             .font(.system(size: 11.5, weight: .bold))
                     }
                     .foregroundStyle(.black)

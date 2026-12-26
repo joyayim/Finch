@@ -2,6 +2,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 import Observation
+import ServiceManagement
 import SwiftUI
 
 public enum ExpansionMode: String, CaseIterable, Sendable {
@@ -21,6 +22,19 @@ public enum IslandTab: String, CaseIterable, Identifiable, Sendable {
     case mirror = "镜子"
 
     public var id: String { rawValue }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .nook: L10n.tabNook(lang)
+        case .lyrics: L10n.tabLyrics(lang)
+        case .calendar: L10n.tabCalendar(lang)
+        case .tray: L10n.tabTray(lang)
+        case .prompter: L10n.tabPrompter(lang)
+        case .widgets: L10n.tabWidgets(lang)
+        case .agents: L10n.tabAgents(lang)
+        case .mirror: L10n.tabMirror(lang)
+        }
+    }
 
     public var iconName: String {
         switch self {
@@ -56,10 +70,22 @@ public enum MaterialTheme: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 
     public var description: String {
+        localizedDescription(in: L10n.currentLanguage)
+    }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .liquidGlass: "上方深邃纯黑，底部液态玻璃折射壁纸（复刻 NotchNook Pro）"
-        case .clearGlass: "高透光学玻璃，轻盈悬浮质感"
-        case .proledBlack: "100% 原生纯黑与 0.75pt 细边"
+        case .liquidGlass: L10n.themeLiquidGlass(lang)
+        case .clearGlass: L10n.themeClearGlass(lang)
+        case .proledBlack: L10n.themeProledBlack(lang)
+        }
+    }
+
+    public func localizedDescription(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .liquidGlass: L10n.themeLiquidGlassDesc(lang)
+        case .clearGlass: L10n.themeClearGlassDesc(lang)
+        case .proledBlack: L10n.themeProledBlackDesc(lang)
         }
     }
 }
@@ -70,6 +96,129 @@ public enum CompactStyle: String, CaseIterable, Identifiable, Sendable {
     case stealth = "极简隐形"
 
     public var id: String { rawValue }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .companionPill: L10n.compactCompanionPill(lang)
+        case .mergedWings: L10n.compactMergedWings(lang)
+        case .stealth: L10n.compactStealth(lang)
+        }
+    }
+
+    public func localizedDescription(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .companionPill: L10n.compactCompanionDesc(lang)
+        case .mergedWings: L10n.compactMergedDesc(lang)
+        case .stealth: L10n.compactStealthDesc(lang)
+        }
+    }
+}
+
+public enum FullscreenDisplayBehavior: String, CaseIterable, Identifiable, Codable, Sendable {
+    case notchedScreensOnly = "notched"
+    case allScreens = "all"
+    case never = "never"
+
+    public var id: String { rawValue }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .notchedScreensOnly: L10n.fullscreenNotched(lang)
+        case .allScreens: L10n.fullscreenAll(lang)
+        case .never: L10n.fullscreenNever(lang)
+        }
+    }
+}
+
+public enum MediaSourcePreference: String, CaseIterable, Identifiable, Codable, Sendable {
+    case system = "system"
+    case spotify = "spotify"
+    case appleMusic = "appleMusic"
+
+    public var id: String { rawValue }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .system: L10n.mediaSourceSystem(lang)
+        case .spotify: L10n.mediaSourceSpotify(lang)
+        case .appleMusic: L10n.mediaSourceAppleMusic(lang)
+        }
+    }
+}
+
+public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
+    case general
+    case liquid
+    case gestures
+    case liveActivities
+    case nook
+    case tray
+    case dropZone
+    case aiAgents
+    case permissions
+    case about
+
+    public var id: String { rawValue }
+
+    public var iconName: String {
+        switch self {
+        case .general: "gearshape.fill"
+        case .liquid: "drop.fill"
+        case .gestures: "rectangle.and.hand.point.up.left.fill"
+        case .liveActivities: "clock.fill"
+        case .nook: "lamp.desk.fill"
+        case .tray: "rectangle.dashed"
+        case .dropZone: "cursorarrow.and.square.on.square.dashed"
+        case .aiAgents: "terminal.fill"
+        case .permissions: "key.fill"
+        case .about: "ellipsis.circle.fill"
+        }
+    }
+
+    public func toolbarTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .general: L10n.settingsTabGeneralShort(lang)
+        case .liquid: L10n.settingsTabLiquidShort(lang)
+        case .gestures: L10n.settingsTabGesturesShort(lang)
+        case .liveActivities: L10n.settingsTabLiveShort(lang)
+        case .nook: L10n.settingsTabNookShort(lang)
+        case .tray: L10n.settingsTabTrayShort(lang)
+        case .dropZone: L10n.settingsTabDropZoneShort(lang)
+        case .aiAgents: L10n.settingsTabAgentsShort(lang)
+        case .permissions: L10n.settingsTabPermissionsShort(lang)
+        case .about: L10n.settingsTabAboutShort(lang)
+        }
+    }
+
+    public func windowTitle(in lang: ResolvedLanguage) -> String {
+        switch self {
+        case .general: L10n.settingsTabGeneralTitle(lang)
+        case .liquid: L10n.settingsTabLiquidTitle(lang)
+        case .gestures: L10n.settingsTabGesturesTitle(lang)
+        case .liveActivities: L10n.settingsTabLiveTitle(lang)
+        case .nook: L10n.settingsTabNookTitle(lang)
+        case .tray: L10n.settingsTabTrayTitle(lang)
+        case .dropZone: L10n.settingsTabDropZoneTitle(lang)
+        case .aiAgents: L10n.settingsTabAgentsTitle(lang)
+        case .permissions: L10n.settingsTabPermissionsTitle(lang)
+        case .about: L10n.settingsTabAboutTitle(lang)
+        }
+    }
+
+    public var preferredWindowHeight: CGFloat {
+        switch self {
+        case .general: 780
+        case .liquid: 560
+        case .gestures: 520
+        case .liveActivities: 500
+        case .nook: 560
+        case .tray: 480
+        case .dropZone: 460
+        case .aiAgents: 560
+        case .permissions: 540
+        case .about: 480
+        }
+    }
 }
 
 public enum NookWidgetID: String, CaseIterable, Identifiable, Codable, Sendable {
@@ -82,12 +231,16 @@ public enum NookWidgetID: String, CaseIterable, Identifiable, Codable, Sendable 
     public var id: String { rawValue }
 
     public var title: String {
+        localizedTitle(in: L10n.currentLanguage)
+    }
+
+    public func localizedTitle(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .calendar: "日历与会议"
-        case .pomodoro: "番茄钟专注"
-        case .todos: "快捷待办"
-        case .notes: "随手记"
-        case .shortcuts: "快捷指令"
+        case .calendar: L10n.widgetCalendar(lang)
+        case .pomodoro: L10n.widgetPomodoro(lang)
+        case .todos: L10n.widgetTodos(lang)
+        case .notes: L10n.widgetNotes(lang)
+        case .shortcuts: L10n.widgetShortcuts(lang)
         }
     }
 
@@ -105,6 +258,12 @@ public enum NookWidgetID: String, CaseIterable, Identifiable, Codable, Sendable 
 public enum CompactWingSide: String, Equatable, Sendable {
     case left
     case right
+}
+
+public enum WingCompactness: String, Equatable, Sendable {
+    case expandedWings   // Native Dynamic Island idle: full symmetrical Left + Right wings (icon + text)
+    case compactIcons    // Native Dynamic Island active (e.g. music/mic): wider center gap + compact shrunk Left + Right wings
+    case yieldedMicro    // User hovering/controlling Native Dynamic Island: maximum center gap + minimal 40pt Left + Right micro-icons
 }
 
 public enum PeekContentKind: Equatable, Sendable {
@@ -159,6 +318,10 @@ public final class AppState {
     public var isFileDragHovering: Bool = false
     public var dragStretchOffset: CGSize = .zero
     public var isPointerHoveringIsland: Bool = false
+    public var isPointerHoveringPullSensor: Bool = false
+    public var isInteractingWithNativeIsland: Bool = false
+    public var hoverParallaxOffset: CGSize = .zero
+    public var lastExpansionAnchorSide: CompactWingSide? = nil
     public var hoveredCompactWing: CompactWingSide?
     public var activePeekContent: PeekContentKind?
     public var activeToast: IslandToast?
@@ -169,13 +332,140 @@ public final class AppState {
     public var lyricsImmersiveMode: Bool = true
     public var traySubMode: Int = 0
     public var agentsAdvancedMode: Bool = true
+    public var selectedSettingsTab: SettingsTab = .general
+    public var showResetSettingsAlert: Bool = false
+    public var hoveredSettingsTab: SettingsTab? = nil
 
     // Persisted preferences
+    public var appLanguage: AppLanguage {
+        didSet {
+            defaults.set(appLanguage.rawValue, forKey: Keys.appLanguage)
+            let resolved = resolvedLanguage
+            L10n.setCurrentLanguage(resolved)
+            telemetry.refreshLanguage()
+            onLanguageChanged?()
+        }
+    }
+    public var resolvedLanguage: ResolvedLanguage {
+        ResolvedLanguage.resolve(preference: appLanguage)
+    }
+    public var launchAtLogin: Bool {
+        didSet { defaults.set(launchAtLogin, forKey: Keys.launchAtLogin) }
+    }
+    public var showMenuBarIcon: Bool {
+        didSet {
+            defaults.set(showMenuBarIcon, forKey: Keys.showMenuBarIcon)
+            onMenuBarVisibilityChanged?()
+        }
+    }
+    public var fullscreenBehavior: FullscreenDisplayBehavior {
+        didSet {
+            defaults.set(fullscreenBehavior.rawValue, forKey: Keys.fullscreenBehavior)
+            onWindowBehaviorChanged?()
+        }
+    }
+    public var mediaSourcePreference: MediaSourcePreference {
+        didSet {
+            defaults.set(mediaSourcePreference.rawValue, forKey: Keys.mediaSourcePreference)
+            nowPlaying.mediaSourcePreference = mediaSourcePreference
+            telemetry.mediaSourcePreference = mediaSourcePreference
+            nowPlaying.pollExternalPlayers()
+            telemetry.refreshSystemVolume()
+        }
+    }
+    public var preferRoundButtons: Bool {
+        didSet { defaults.set(preferRoundButtons, forKey: Keys.preferRoundButtons) }
+    }
+    public var preventCloseOnMouseLeaveWhileTyping: Bool {
+        didSet { defaults.set(preventCloseOnMouseLeaveWhileTyping, forKey: Keys.preventCloseOnMouseLeaveWhileTyping) }
+    }
+    public var lockWhileTyping: Bool {
+        didSet { defaults.set(lockWhileTyping, forKey: Keys.lockWhileTyping) }
+    }
+    public var widgetPadding: CGFloat {
+        didSet {
+            let clamped = min(18.0, max(6.0, widgetPadding))
+            if clamped != widgetPadding {
+                widgetPadding = clamped
+                return
+            }
+            defaults.set(Double(widgetPadding), forKey: Keys.widgetPadding)
+        }
+    }
+    public var virtualIslandEnabled: Bool {
+        didSet {
+            defaults.set(virtualIslandEnabled, forKey: Keys.virtualIslandEnabled)
+            onWindowBehaviorChanged?()
+        }
+    }
+    public var virtualIslandWidth: CGFloat {
+        didSet {
+            let clamped = min(260.0, max(120.0, virtualIslandWidth))
+            if clamped != virtualIslandWidth {
+                virtualIslandWidth = clamped
+                return
+            }
+            defaults.set(Double(virtualIslandWidth), forKey: Keys.virtualIslandWidth)
+        }
+    }
+    public var virtualIslandHeightOffset: CGFloat {
+        didSet {
+            let clamped = min(24.0, max(2.0, virtualIslandHeightOffset))
+            if clamped != virtualIslandHeightOffset {
+                virtualIslandHeightOffset = clamped
+                return
+            }
+            defaults.set(Double(virtualIslandHeightOffset), forKey: Keys.virtualIslandHeightOffset)
+        }
+    }
+    public var transparentVirtualIsland: Bool {
+        didSet { defaults.set(transparentVirtualIsland, forKey: Keys.transparentVirtualIsland) }
+    }
+    public var pullDownToExpandEnabled: Bool {
+        didSet { defaults.set(pullDownToExpandEnabled, forKey: Keys.pullDownToExpandEnabled) }
+    }
+    public var swipeUpToCollapseEnabled: Bool {
+        didSet { defaults.set(swipeUpToCollapseEnabled, forKey: Keys.swipeUpToCollapseEnabled) }
+    }
+    public var horizontalSwipeTabsEnabled: Bool {
+        didSet { defaults.set(horizontalSwipeTabsEnabled, forKey: Keys.horizontalSwipeTabsEnabled) }
+    }
+    public var showMirrorInDock: Bool {
+        didSet { defaults.set(showMirrorInDock, forKey: Keys.showMirrorInDock) }
+    }
+    public var meetingAlertLeadMinutes: Int {
+        didSet {
+            let clamped = min(120, max(15, meetingAlertLeadMinutes))
+            if clamped != meetingAlertLeadMinutes {
+                meetingAlertLeadMinutes = clamped
+                return
+            }
+            defaults.set(meetingAlertLeadMinutes, forKey: Keys.meetingAlertLeadMinutes)
+        }
+    }
+    public var clipboardMonitoringEnabled: Bool {
+        didSet {
+            defaults.set(clipboardMonitoringEnabled, forKey: Keys.clipboardMonitoringEnabled)
+            trayAndClipboard.monitoringEnabled = clipboardMonitoringEnabled
+        }
+    }
+    public var dragToTopOpensTray: Bool {
+        didSet { defaults.set(dragToTopOpensTray, forKey: Keys.dragToTopOpensTray) }
+    }
+    public var shakeToOpenTray: Bool {
+        didSet { defaults.set(shakeToOpenTray, forKey: Keys.shakeToOpenTray) }
+    }
     public var materialTheme: MaterialTheme {
-        didSet { defaults.set(materialTheme.rawValue, forKey: Keys.materialTheme) }
+        didSet {
+            defaults.set(materialTheme.rawValue, forKey: Keys.materialTheme)
+            onLanguageChanged?()
+        }
     }
     public var compactStyle: CompactStyle {
         didSet { defaults.set(compactStyle.rawValue, forKey: Keys.compactStyle) }
+    }
+    public var dynamicWingShrinkEnabled: Bool {
+        didSet { defaults.set(dynamicWingShrinkEnabled, forKey: Keys.dynamicWingShrinkEnabled) }
     }
     public var topMarginOffset: CGFloat {
         didSet { defaults.set(Double(topMarginOffset), forKey: Keys.topMarginOffset) }
@@ -185,6 +475,9 @@ public final class AppState {
     }
     public var hoverToOpenEnabled: Bool {
         didSet { defaults.set(hoverToOpenEnabled, forKey: Keys.hoverToOpenEnabled) }
+    }
+    public var hoverOpensWorkspace: Bool {
+        didSet { defaults.set(hoverOpensWorkspace, forKey: Keys.hoverOpensWorkspace) }
     }
     public var hoverDelayMs: Int {
         didSet { defaults.set(hoverDelayMs, forKey: Keys.hoverDelayMs) }
@@ -206,6 +499,9 @@ public final class AppState {
     // Callbacks registered by AppDelegate / PanelController
     public var onOpenSettings: (() -> Void)?
     public var onQuitApp: (() -> Void)?
+    public var onLanguageChanged: (() -> Void)?
+    public var onMenuBarVisibilityChanged: (() -> Void)?
+    public var onWindowBehaviorChanged: (() -> Void)?
 
     // Services (owned cleanly on MainActor)
     public let nowPlaying = NowPlayingService()
@@ -222,11 +518,35 @@ public final class AppState {
     private var toastDismissTask: Task<Void, Never>?
 
     private enum Keys {
+        static let appLanguage = "finch.appLanguage"
+        static let launchAtLogin = "finch.launchAtLogin"
+        static let showMenuBarIcon = "finch.showMenuBarIcon"
+        static let fullscreenBehavior = "finch.fullscreenBehavior"
+        static let mediaSourcePreference = "finch.mediaSourcePreference"
+        static let preferRoundButtons = "finch.preferRoundButtons"
+        static let preventCloseOnMouseLeaveWhileTyping = "finch.preventCloseOnMouseLeaveWhileTyping"
+        static let lockWhileTyping = "finch.lockWhileTyping"
+        static let widgetPadding = "finch.widgetPadding"
+        static let virtualIslandEnabled = "finch.virtualIslandEnabled"
+        static let virtualIslandWidth = "finch.virtualIslandWidth"
+        static let virtualIslandHeightOffset = "finch.virtualIslandHeightOffset"
+        static let transparentVirtualIsland = "finch.transparentVirtualIsland"
+        static let pullDownToExpandEnabled = "finch.pullDownToExpandEnabled"
+        static let swipeUpToCollapseEnabled = "finch.swipeUpToCollapseEnabled"
+        static let horizontalSwipeTabsEnabled = "finch.horizontalSwipeTabsEnabled"
+        static let showMirrorInDock = "finch.showMirrorInDock"
+        static let meetingAlertLeadMinutes = "finch.meetingAlertLeadMinutes"
+        static let clipboardMonitoringEnabled = "finch.clipboardMonitoringEnabled"
+        static let dragToTopOpensTray = "finch.dragToTopOpensTray"
+        static let shakeToOpenTray = "finch.shakeToOpenTray"
         static let materialTheme = "finch.materialTheme"
         static let compactStyle = "finch.compactStyle"
+        static let dynamicWingShrinkEnabled = "finch.dynamicWingShrinkEnabled"
+        static let dualWingsMigratedV2 = "finch.dualWingsMigratedV2"
         static let topMarginOffset = "finch.topMarginOffset"
         static let systemIslandClearanceWidth = "finch.systemIslandClearanceWidth"
         static let hoverToOpenEnabled = "finch.hoverToOpenEnabled"
+        static let hoverOpensWorkspace = "finch.hoverOpensWorkspace"
         static let hoverDelayMs = "finch.hoverDelayMs"
         static let hapticsEnabled = "finch.hapticsEnabled"
         static let demoModeEnabled = "finch.demoModeEnabled"
@@ -236,10 +556,74 @@ public final class AppState {
 
     public init(defaults: UserDefaults = .standard, startServices: Bool = true) {
         self.defaults = defaults
+        let storedLang = defaults.string(forKey: Keys.appLanguage)
+            .flatMap(AppLanguage.init(rawValue:)) ?? .system
+        self.appLanguage = storedLang
+        self.launchAtLogin = defaults.object(forKey: Keys.launchAtLogin) != nil
+            ? defaults.bool(forKey: Keys.launchAtLogin)
+            : false
+        self.showMenuBarIcon = defaults.object(forKey: Keys.showMenuBarIcon) != nil
+            ? defaults.bool(forKey: Keys.showMenuBarIcon)
+            : true
+        self.fullscreenBehavior = defaults.string(forKey: Keys.fullscreenBehavior)
+            .flatMap(FullscreenDisplayBehavior.init(rawValue:)) ?? .notchedScreensOnly
+        self.mediaSourcePreference = defaults.string(forKey: Keys.mediaSourcePreference)
+            .flatMap(MediaSourcePreference.init(rawValue:)) ?? .system
+        self.preferRoundButtons = defaults.object(forKey: Keys.preferRoundButtons) != nil
+            ? defaults.bool(forKey: Keys.preferRoundButtons)
+            : true
+        self.preventCloseOnMouseLeaveWhileTyping = defaults.object(forKey: Keys.preventCloseOnMouseLeaveWhileTyping) != nil
+            ? defaults.bool(forKey: Keys.preventCloseOnMouseLeaveWhileTyping)
+            : true
+        self.lockWhileTyping = defaults.object(forKey: Keys.lockWhileTyping) != nil
+            ? defaults.bool(forKey: Keys.lockWhileTyping)
+            : false
+        self.widgetPadding = defaults.object(forKey: Keys.widgetPadding) != nil
+            ? min(18.0, max(6.0, CGFloat(defaults.double(forKey: Keys.widgetPadding))))
+            : 12.0
+        self.virtualIslandEnabled = defaults.object(forKey: Keys.virtualIslandEnabled) != nil
+            ? defaults.bool(forKey: Keys.virtualIslandEnabled)
+            : false
+        self.virtualIslandWidth = defaults.object(forKey: Keys.virtualIslandWidth) != nil
+            ? min(260.0, max(120.0, CGFloat(defaults.double(forKey: Keys.virtualIslandWidth))))
+            : 184.0
+        self.virtualIslandHeightOffset = defaults.object(forKey: Keys.virtualIslandHeightOffset) != nil
+            ? min(24.0, max(2.0, CGFloat(defaults.double(forKey: Keys.virtualIslandHeightOffset))))
+            : 8.0
+        self.transparentVirtualIsland = defaults.object(forKey: Keys.transparentVirtualIsland) != nil
+            ? defaults.bool(forKey: Keys.transparentVirtualIsland)
+            : false
+        self.pullDownToExpandEnabled = defaults.object(forKey: Keys.pullDownToExpandEnabled) != nil
+            ? defaults.bool(forKey: Keys.pullDownToExpandEnabled)
+            : true
+        self.swipeUpToCollapseEnabled = defaults.object(forKey: Keys.swipeUpToCollapseEnabled) != nil
+            ? defaults.bool(forKey: Keys.swipeUpToCollapseEnabled)
+            : true
+        self.horizontalSwipeTabsEnabled = defaults.object(forKey: Keys.horizontalSwipeTabsEnabled) != nil
+            ? defaults.bool(forKey: Keys.horizontalSwipeTabsEnabled)
+            : true
+        self.showMirrorInDock = defaults.object(forKey: Keys.showMirrorInDock) != nil
+            ? defaults.bool(forKey: Keys.showMirrorInDock)
+            : true
+        self.meetingAlertLeadMinutes = defaults.object(forKey: Keys.meetingAlertLeadMinutes) != nil
+            ? min(120, max(15, defaults.integer(forKey: Keys.meetingAlertLeadMinutes)))
+            : 60
+        self.clipboardMonitoringEnabled = defaults.object(forKey: Keys.clipboardMonitoringEnabled) != nil
+            ? defaults.bool(forKey: Keys.clipboardMonitoringEnabled)
+            : true
+        self.dragToTopOpensTray = defaults.object(forKey: Keys.dragToTopOpensTray) != nil
+            ? defaults.bool(forKey: Keys.dragToTopOpensTray)
+            : true
+        self.shakeToOpenTray = defaults.object(forKey: Keys.shakeToOpenTray) != nil
+            ? defaults.bool(forKey: Keys.shakeToOpenTray)
+            : true
         self.materialTheme = defaults.string(forKey: Keys.materialTheme)
             .flatMap(MaterialTheme.init(rawValue:)) ?? .liquidGlass
         self.compactStyle = defaults.string(forKey: Keys.compactStyle)
-            .flatMap(CompactStyle.init(rawValue:)) ?? .companionPill
+            .flatMap(CompactStyle.init(rawValue:)) ?? .mergedWings
+        self.dynamicWingShrinkEnabled = defaults.object(forKey: Keys.dynamicWingShrinkEnabled) != nil
+            ? defaults.bool(forKey: Keys.dynamicWingShrinkEnabled)
+            : true
         self.topMarginOffset = defaults.object(forKey: Keys.topMarginOffset) != nil
             ? CGFloat(defaults.double(forKey: Keys.topMarginOffset))
             : 0.0
@@ -252,9 +636,12 @@ public final class AppState {
         self.hoverToOpenEnabled = defaults.object(forKey: Keys.hoverToOpenEnabled) != nil
             ? defaults.bool(forKey: Keys.hoverToOpenEnabled)
             : true
+        self.hoverOpensWorkspace = defaults.object(forKey: Keys.hoverOpensWorkspace) != nil
+            ? defaults.bool(forKey: Keys.hoverOpensWorkspace)
+            : true
         self.hoverDelayMs = defaults.object(forKey: Keys.hoverDelayMs) != nil
             ? defaults.integer(forKey: Keys.hoverDelayMs)
-            : 180
+            : 135
         self.hapticsEnabled = defaults.object(forKey: Keys.hapticsEnabled) != nil
             ? defaults.bool(forKey: Keys.hapticsEnabled)
             : true
@@ -275,6 +662,21 @@ public final class AppState {
         }
 
         wireServiceCallbacks()
+        if startServices && !defaults.bool(forKey: Keys.dualWingsMigratedV2) {
+            self.compactStyle = .mergedWings
+            defaults.set(CompactStyle.mergedWings.rawValue, forKey: Keys.compactStyle)
+            if self.hoverDelayMs > 220 {
+                self.hoverDelayMs = 135
+                defaults.set(135, forKey: Keys.hoverDelayMs)
+            }
+            defaults.set(true, forKey: Keys.dualWingsMigratedV2)
+        }
+        if startServices {
+            L10n.setCurrentLanguage(ResolvedLanguage.resolve(preference: storedLang))
+        }
+        nowPlaying.mediaSourcePreference = mediaSourcePreference
+        telemetry.mediaSourcePreference = mediaSourcePreference
+        trayAndClipboard.monitoringEnabled = clipboardMonitoringEnabled
 
         if startServices {
             let (_, resolved) = ScreenIslandMetrics.resolvePreferredScreen()
@@ -283,9 +685,136 @@ public final class AppState {
         }
     }
 
+    public func setLaunchAtLogin(_ enabled: Bool) {
+        launchAtLogin = enabled
+        guard Bundle.main.bundlePath.hasSuffix(".app") else { return }
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            // Best-effort under ad-hoc / unpackaged development runs.
+        }
+    }
+
+    public func resetAllSettings() {
+        appLanguage = .system
+        materialTheme = .liquidGlass
+        compactStyle = .mergedWings
+        dynamicWingShrinkEnabled = true
+        fullscreenBehavior = .notchedScreensOnly
+        mediaSourcePreference = .system
+        showMenuBarIcon = true
+        preferRoundButtons = true
+        preventCloseOnMouseLeaveWhileTyping = true
+        lockWhileTyping = false
+        widgetPadding = 12.0
+        topMarginOffset = 0.0
+        systemIslandClearanceWidth = 144.0
+        virtualIslandEnabled = false
+        virtualIslandWidth = 184.0
+        virtualIslandHeightOffset = 8.0
+        transparentVirtualIsland = false
+        hoverToOpenEnabled = true
+        hoverOpensWorkspace = true
+        hoverDelayMs = 135
+        hapticsEnabled = true
+        pullDownToExpandEnabled = true
+        swipeUpToCollapseEnabled = true
+        horizontalSwipeTabsEnabled = true
+        showMirrorInDock = true
+        meetingAlertLeadMinutes = 60
+        clipboardMonitoringEnabled = true
+        dragToTopOpensTray = true
+        shakeToOpenTray = true
+        demoModeEnabled = false
+        applyDemoModeChange()
+        enabledWidgets = [.calendar, .pomodoro, .todos, .notes, .shortcuts]
+        lyricsImmersiveMode = true
+        traySubMode = 0
+        agentsAdvancedMode = true
+        prompter.useThreeSecondCountdown = true
+        prompter.fontSize = 19.0
+        mirror.ringLightMode = .natural
+        setLaunchAtLogin(false)
+
+        let lang = resolvedLanguage
+        presentToast(IslandToast(
+            title: L10n.settingsResetDoneTitle(lang),
+            subtitle: L10n.settingsResetDoneSubtitle(lang),
+            iconName: "arrow.counterclockwise.circle.fill",
+            accentHex: "#38BDF8",
+            duration: 2.4
+        ))
+    }
+
+    public var isUsingVirtualIsland: Bool {
+        !metrics.isDynamicIslandCutout && virtualIslandEnabled
+    }
+
+    public var nativeIslandHasLiveActivity: Bool {
+        nowPlaying.hasActiveTrack
+            || systemActivity.isSystemAudioOutputActive
+            || systemActivity.isSystemAudioInputActive
+            || mirror.isRunning
+            || prompter.voiceFollowEnabled
+            || systemActivity.recentlyChangedPowerState
+    }
+
+    public var wingCompactness: WingCompactness {
+        guard dynamicWingShrinkEnabled else { return .expandedWings }
+        if isInteractingWithNativeIsland {
+            return .yieldedMicro
+        }
+        if nativeIslandHasLiveActivity {
+            return .compactIcons
+        }
+        return .expandedWings
+    }
+
+    public var effectiveClearanceWidth: CGFloat {
+        if isUsingVirtualIsland {
+            return virtualIslandWidth
+        }
+        let base = systemIslandClearanceWidth
+        switch wingCompactness {
+        case .expandedWings:
+            return base
+        case .compactIcons:
+            let extraMic: CGFloat = (systemActivity.isSystemAudioInputActive || mirror.isRunning || prompter.voiceFollowEnabled) ? 18.0 : 0.0
+            return max(base + 26.0, 170.0) + extraMic
+        case .yieldedMicro:
+            return max(base + 60.0, 204.0)
+        }
+    }
+
+    public var mergedSingleWingWidth: CGFloat {
+        switch wingCompactness {
+        case .expandedWings: return 118.0
+        case .compactIcons: return 58.0
+        case .yieldedMicro: return 40.0
+        }
+    }
+
+    public var leftCompanionWidth: CGFloat {
+        switch wingCompactness {
+        case .yieldedMicro: return 38.0
+        case .compactIcons: return 52.0
+        case .expandedWings:
+            if let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes { return 88.0 }
+            if !trayAndClipboard.currentPocketItems.isEmpty { return 84.0 }
+            return 84.0
+        }
+    }
+
     /// Top Y offset for the compact companion pill (aligned with MacBook's native Dynamic Island).
     public var effectiveTopMargin: CGFloat {
-        max(2.0, min(14.0, metrics.recommendedTopMargin + topMarginOffset))
+        if isUsingVirtualIsland {
+            return max(2.0, min(24.0, virtualIslandHeightOffset))
+        }
+        return max(2.0, min(14.0, metrics.recommendedTopMargin + topMarginOffset))
     }
 
     /// Top Y offset for Peek & Expanded cards — strictly BELOW the macOS 45pt Menu Bar
@@ -298,22 +827,27 @@ public final class AppState {
         !aiAgents.pendingApprovals.isEmpty
             || widgets.isPomodoroRunning
             || !aiAgents.activeSessions.isEmpty
-            || (calendar.nextMeeting.map { $0.minutesUntil <= 60 } ?? false)
+            || (calendar.nextMeeting.map { $0.minutesUntil <= meetingAlertLeadMinutes } ?? false)
     }
 
     public var showSecondaryLeftCompanion: Bool {
-        guard let meeting = calendar.nextMeeting, meeting.minutesUntil <= 60 else { return false }
+        guard let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes else { return false }
         return !aiAgents.pendingApprovals.isEmpty
             || widgets.isPomodoroRunning
             || !aiAgents.activeSessions.isEmpty
     }
 
     public var rightCompanionWidth: CGFloat {
-        if !aiAgents.pendingApprovals.isEmpty { return 84 }
-        if widgets.isPomodoroRunning { return 86 }
-        if !aiAgents.activeSessions.isEmpty { return 92 }
-        if let meeting = calendar.nextMeeting, meeting.minutesUntil <= 60 { return 84 }
-        return 36
+        switch wingCompactness {
+        case .yieldedMicro: return 38.0
+        case .compactIcons: return 52.0
+        case .expandedWings:
+            if !aiAgents.pendingApprovals.isEmpty { return 84 }
+            if widgets.isPomodoroRunning { return 86 }
+            if !aiAgents.activeSessions.isEmpty { return 92 }
+            if let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes { return 84 }
+            return 84
+        }
     }
 
     public func startAllServices() {
@@ -370,8 +904,9 @@ public final class AppState {
                 if let next = self.aiAgents.pendingApprovals.first {
                     self.activePeekContent = .agentApproval(next.id)
                 } else if self.expansionMode == .peek {
+                    let lang = self.resolvedLanguage
                     self.presentToast(IslandToast(
-                        title: approved ? "已批准 AI 操作" : "已拒绝 AI 操作",
+                        title: approved ? L10n.agentsApprovalApproved(lang) : L10n.agentsApprovalDenied(lang),
                         iconName: approved ? "checkmark.shield.fill" : "xmark.shield.fill",
                         accentHex: approved ? "#34D399" : "#FB7185",
                         duration: 2.2
@@ -386,6 +921,13 @@ public final class AppState {
 
         widgets.onToast = { [weak self] toast in
             self?.presentToast(toast)
+        }
+
+        systemActivity.onActivityChanged = { [weak self] in
+            guard let self else { return }
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                self.objectWillChangeTrigger()
+            }
         }
 
         aiAgents.onUIControl = { [weak self] mode, tabRaw in
@@ -408,29 +950,68 @@ public final class AppState {
         }
     }
 
+    private func objectWillChangeTrigger() {
+        // Explicit touch of observation-tracked state to kick SwiftUI spring layouts on CoreAudio changes
+        let current = isInteractingWithNativeIsland
+        isInteractingWithNativeIsland = current
+    }
+
     public func triggerHaptic(_ pattern: NSHapticFeedbackManager.FeedbackPattern = .generic) {
         guard hapticsEnabled else { return }
         NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
     }
 
     public func expand(to tab: IslandTab? = nil, pinned: Bool = true) {
+        let wasExpanded = expansionMode == .expanded
         if let tab {
             selectedTab = tab
         }
         isPinnedByTouchOrClick = pinned
+        lastExpansionAnchorSide = hoveredCompactWing ?? lastExpansionAnchorSide
         hoveredCompactWing = nil
+        isPointerHoveringPullSensor = false
         dragStretchOffset = .zero
-        triggerHaptic(.generic)
-        withAnimation(.spring(response: 0.40, dampingFraction: 0.84)) {
+        if !wasExpanded {
+            triggerHaptic(.generic)
+        }
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.80, blendDuration: 0.14)) {
             expansionMode = .expanded
         }
         updateCameraLifecycle()
     }
 
+    public func preferredTabForHover(wing: CompactWingSide?) -> IslandTab {
+        switch wing {
+        case .left:
+            if let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes {
+                return .calendar
+            } else if !trayAndClipboard.currentPocketItems.isEmpty {
+                return .tray
+            } else if nowPlaying.hasActiveTrack {
+                return .lyrics
+            } else {
+                return selectedTab
+            }
+        case .right:
+            if !aiAgents.pendingApprovals.isEmpty || !aiAgents.activeSessions.isEmpty {
+                return .agents
+            } else if widgets.isPomodoroRunning {
+                return .nook
+            } else {
+                return selectedTab
+            }
+        case nil:
+            if !aiAgents.pendingApprovals.isEmpty {
+                return .agents
+            }
+            return selectedTab
+        }
+    }
+
     public func resolvedPeekContent(for wing: CompactWingSide? = nil) -> PeekContentKind {
         switch wing {
         case .left:
-            if let meeting = calendar.nextMeeting, meeting.minutesUntil <= 60 {
+            if let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes {
                 return .meeting(meeting.id)
             } else if !trayAndClipboard.currentPocketItems.isEmpty {
                 return .fileTray
@@ -456,7 +1037,7 @@ public final class AppState {
                 return .agentApproval(firstApproval.id)
             } else if widgets.isPomodoroRunning {
                 return .pomodoro
-            } else if let meeting = calendar.nextMeeting, meeting.minutesUntil <= 60 {
+            } else if let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes {
                 return .meeting(meeting.id)
             } else if !aiAgents.activeSessions.isEmpty {
                 return .agentSession
@@ -475,9 +1056,10 @@ public final class AppState {
     public func peek(_ content: PeekContentKind? = nil, pinned: Bool = true) {
         activePeekContent = content ?? resolvedPeekContent(for: hoveredCompactWing)
         isPinnedByTouchOrClick = pinned
+        lastExpansionAnchorSide = hoveredCompactWing ?? lastExpansionAnchorSide
         dragStretchOffset = .zero
         triggerHaptic(.alignment)
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.80, blendDuration: 0.12)) {
             expansionMode = .peek
         }
         updateCameraLifecycle()
@@ -495,7 +1077,7 @@ public final class AppState {
     public func activateCompactWing(_ wing: CompactWingSide) {
         switch wing {
         case .left:
-            if let meeting = calendar.nextMeeting, meeting.minutesUntil <= 60 {
+            if let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes {
                 expand(to: .calendar, pinned: true)
             } else if !trayAndClipboard.currentPocketItems.isEmpty {
                 expand(to: .tray, pinned: true)
@@ -511,7 +1093,7 @@ public final class AppState {
                 expand(to: .agents, pinned: true)
             } else if widgets.isPomodoroRunning {
                 expand(to: .nook, pinned: true)
-            } else if compactStyle != .mergedWings, let meeting = calendar.nextMeeting, meeting.minutesUntil <= 60 {
+            } else if compactStyle != .mergedWings, let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes {
                 expand(to: .calendar, pinned: true)
             } else {
                 expand(to: .nook, pinned: true)
@@ -540,9 +1122,11 @@ public final class AppState {
             isLockedOpen = false
         }
         hoveredCompactWing = nil
+        isPointerHoveringPullSensor = false
+        hoverParallaxOffset = .zero
         showWidgetEditor = false
         dragStretchOffset = .zero
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.84, blendDuration: 0.12)) {
             expansionMode = .compact
         }
         updateCameraLifecycle()
@@ -651,7 +1235,7 @@ public final class AppState {
     // MARK: Exact Geometry & Below-Menu-Bar Spatial Coexistence
 
     public func nativeIslandExclusionRect(in canvasSize: CGSize = AppState.canvasSize) -> CGRect {
-        let w = systemIslandClearanceWidth
+        let w = effectiveClearanceWidth
         let top = effectiveTopMargin
         return CGRect(
             x: (canvasSize.width - w) / 2.0,
@@ -659,6 +1243,44 @@ public final class AppState {
             width: w,
             height: 38.0
         )
+    }
+
+    public func isCanvasPointInNativeIsland(_ topDownPoint: CGPoint, in canvasSize: CGSize = AppState.canvasSize) -> Bool {
+        nativeIslandExclusionRect(in: canvasSize).contains(topDownPoint)
+    }
+
+    public func isCanvasPointInHoverKeepAliveZone(_ topDownPoint: CGPoint, in canvasSize: CGSize = AppState.canvasSize) -> Bool {
+        // Always yield Apple's native Dynamic Island band so macOS system hover/click takes priority.
+        if isCanvasPointInNativeIsland(topDownPoint, in: canvasSize) {
+            return false
+        }
+
+        if expansionMode == .compact && !isFileDragHovering {
+            return compactHitRects(in: canvasSize).contains { $0.insetBy(dx: -8, dy: -6).contains(topDownPoint) }
+        }
+
+        if compactHitRects(in: canvasSize).contains(where: { $0.insetBy(dx: -10, dy: -6).contains(topDownPoint) }) {
+            return true
+        }
+
+        let card = currentIslandCanvasFrame(in: canvasSize)
+        if card.insetBy(dx: -14, dy: -12).contains(topDownPoint) {
+            return true
+        }
+
+        if let dock = floatingDockCanvasFrame(in: canvasSize),
+           dock.insetBy(dx: -14, dy: -14).contains(topDownPoint) {
+            return true
+        }
+
+        // Seamless hover bridge corridor strictly below the menu bar connecting top wings to the expanded card
+        let bridge = CGRect(
+            x: card.minX - 8,
+            y: 39.0,
+            width: card.width + 16,
+            height: max(12.0, card.minY - 37.0)
+        )
+        return bridge.contains(topDownPoint)
     }
 
     public func pullDownSensorRect(in canvasSize: CGSize = AppState.canvasSize) -> CGRect {
@@ -671,7 +1293,7 @@ public final class AppState {
     }
 
     public func companionRightFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect {
-        let centerMaxX = (canvasSize.width + systemIslandClearanceWidth) / 2.0
+        let centerMaxX = (canvasSize.width + effectiveClearanceWidth) / 2.0
         return CGRect(
             x: centerMaxX + 8.0,
             y: effectiveTopMargin,
@@ -681,9 +1303,9 @@ public final class AppState {
     }
 
     public func companionLeftFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect? {
-        guard compactStyle == .companionPill, showSecondaryLeftCompanion else { return nil }
-        let centerMinX = (canvasSize.width - systemIslandClearanceWidth) / 2.0
-        let leftWidth: CGFloat = 84.0
+        guard compactStyle == .companionPill else { return nil }
+        let centerMinX = (canvasSize.width - effectiveClearanceWidth) / 2.0
+        let leftWidth = leftCompanionWidth
         return CGRect(
             x: centerMinX - 8.0 - leftWidth,
             y: effectiveTopMargin,
@@ -693,7 +1315,7 @@ public final class AppState {
     }
 
     public func mergedCompactFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect {
-        let totalWidth = systemIslandClearanceWidth + 236.0
+        let totalWidth = effectiveClearanceWidth + mergedSingleWingWidth * 2.0
         return CGRect(
             x: (canvasSize.width - totalWidth) / 2.0,
             y: effectiveTopMargin,
@@ -704,13 +1326,13 @@ public final class AppState {
 
     public func mergedLeftWingFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect {
         let merged = mergedCompactFrame(in: canvasSize)
-        let wingWidth = max(56.0, (merged.width - systemIslandClearanceWidth) / 2.0)
+        let wingWidth = mergedSingleWingWidth
         return CGRect(x: merged.minX, y: merged.minY, width: wingWidth, height: 36.0)
     }
 
     public func mergedRightWingFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect {
         let merged = mergedCompactFrame(in: canvasSize)
-        let wingWidth = max(56.0, (merged.width - systemIslandClearanceWidth) / 2.0)
+        let wingWidth = mergedSingleWingWidth
         return CGRect(x: merged.maxX - wingWidth, y: merged.minY, width: wingWidth, height: 36.0)
     }
 
@@ -722,11 +1344,11 @@ public final class AppState {
         case .compact:
             switch compactStyle {
             case .companionPill:
-                return CGSize(width: systemIslandClearanceWidth + 210, height: 36)
+                return CGSize(width: effectiveClearanceWidth + max(leftCompanionWidth, rightCompanionWidth) * 2.0 + 24.0, height: 36)
             case .mergedWings:
-                return CGSize(width: systemIslandClearanceWidth + 236, height: 36)
+                return CGSize(width: effectiveClearanceWidth + mergedSingleWingWidth * 2.0, height: 36)
             case .stealth:
-                return CGSize(width: systemIslandClearanceWidth + 100, height: 36)
+                return CGSize(width: effectiveClearanceWidth + 100, height: 36)
             }
         case .peek:
             if case .agentApproval = activePeekContent {
@@ -789,27 +1411,38 @@ public final class AppState {
     }
 
     public func compactHitRects(in canvasSize: CGSize = AppState.canvasSize) -> [CGRect] {
+        var rects: [CGRect]
         switch compactStyle {
         case .companionPill:
-            var rects = [companionRightFrame(in: canvasSize), pullDownSensorRect(in: canvasSize)]
+            rects = [companionRightFrame(in: canvasSize)]
             if let left = companionLeftFrame(in: canvasSize) {
                 rects.insert(left, at: 0)
             }
-            return rects
         case .mergedWings:
-            return [mergedCompactFrame(in: canvasSize), pullDownSensorRect(in: canvasSize)]
+            rects = [mergedLeftWingFrame(in: canvasSize), mergedRightWingFrame(in: canvasSize)]
         case .stealth:
-            let centerMaxX = (canvasSize.width + systemIslandClearanceWidth) / 2.0
-            return [
+            let centerMinX = (canvasSize.width - effectiveClearanceWidth) / 2.0
+            let centerMaxX = (canvasSize.width + effectiveClearanceWidth) / 2.0
+            rects = [
+                CGRect(
+                    x: centerMinX - 6.0 - 42.0,
+                    y: effectiveTopMargin,
+                    width: 42.0,
+                    height: 36.0
+                ),
                 CGRect(
                     x: centerMaxX + 6.0,
                     y: effectiveTopMargin,
-                    width: hasUrgentRightActivity ? rightCompanionWidth : 42.0,
+                    width: 42.0,
                     height: 36.0
-                ),
-                pullDownSensorRect(in: canvasSize)
+                )
             ]
         }
+        // Only add the center pull-down sensor when using a virtual island (no native Dynamic Island beneath it)
+        if isUsingVirtualIsland {
+            rects.append(pullDownSensorRect(in: canvasSize))
+        }
+        return rects
     }
 
     public func activeHitRects(in canvasSize: CGSize = AppState.canvasSize) -> [CGRect] {

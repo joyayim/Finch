@@ -8,13 +8,15 @@ public struct TrayAndClipboardView: View {
         self.appState = appState
     }
 
+    private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
     public var body: some View {
         VStack(spacing: 9) {
-            // Top segmented switcher: 文件口袋 | 剪贴板历史
+            // Top segmented switcher
             HStack {
                 HStack(spacing: 3) {
-                    subModeButton(index: 0, title: "文件口袋", icon: "tray.full.fill")
-                    subModeButton(index: 1, title: "剪贴板历史", icon: "doc.on.clipboard.fill")
+                    subModeButton(index: 0, title: L10n.settingsFilePockets(lang), icon: "tray.full.fill")
+                    subModeButton(index: 1, title: L10n.settingsClipboardHistory(lang), icon: "doc.on.clipboard.fill")
                 }
                 .padding(3)
                 .background(Capsule().fill(Color.white.opacity(0.08)))
@@ -25,7 +27,7 @@ public struct TrayAndClipboardView: View {
                     Button {
                         appState.trayAndClipboard.shareViaAirDrop()
                     } label: {
-                        Label("AirDrop 全部", systemImage: "paperplane.fill")
+                        Label(L10n.trayAirDropAll(lang), systemImage: "paperplane.fill")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.black)
                             .padding(.horizontal, 12)
@@ -37,7 +39,7 @@ public struct TrayAndClipboardView: View {
                     Button {
                         appState.trayAndClipboard.clearUnpinnedClipboard()
                     } label: {
-                        Label("清理历史", systemImage: "trash")
+                        Label(L10n.trayClearHistory(lang), systemImage: "trash")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.82))
                             .padding(.horizontal, 11)
@@ -89,7 +91,7 @@ public struct TrayAndClipboardView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: pocket.iconName).font(.system(size: 10))
-                                Text(pocket.name).font(.system(size: 11, weight: .semibold))
+                                Text(pocket.localizedDisplayName(in: lang)).font(.system(size: 11, weight: .semibold))
                             }
                             .foregroundStyle(selected ? .white : .white.opacity(0.68))
                             .padding(.horizontal, 10)
@@ -111,11 +113,11 @@ public struct TrayAndClipboardView: View {
 
             if appState.showNewPocketSheet {
                 HStack(spacing: 6) {
-                    TextField("新口袋名称…", text: $appState.newPocketName)
+                    TextField(L10n.trayNewPocketPlaceholder(lang), text: $appState.newPocketName)
                         .textFieldStyle(.plain)
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white)
-                    Button("创建") {
+                    Button(L10n.trayCreate(lang)) {
                         appState.trayAndClipboard.addPocket(name: appState.newPocketName)
                         appState.newPocketName = ""
                         appState.showNewPocketSheet = false
@@ -135,10 +137,10 @@ public struct TrayAndClipboardView: View {
                         .font(.system(size: 28))
                         .foregroundStyle(Color(hex: "#38BDF8").opacity(0.9))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("拖拽文件至顶部灵动岛，或拖拽时轻摇鼠标呼出口袋")
+                        Text(L10n.trayEmptyDropTitle(lang))
                             .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(.white)
-                        Text("支持一键 AirDrop 与格式转换（PDF / PNG / JPG / MP4 / M4A）")
+                        Text(L10n.trayEmptyDropSubtitle(lang))
                             .font(.system(size: 11))
                             .foregroundStyle(.white.opacity(0.58))
                     }
@@ -146,7 +148,7 @@ public struct TrayAndClipboardView: View {
                     Button {
                         appState.trayAndClipboard.pickFilesFromPanel()
                     } label: {
-                        Text("选择文件…")
+                        Text(L10n.trayPickFiles(lang))
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.black)
                             .padding(.horizontal, 12)
@@ -194,7 +196,7 @@ public struct TrayAndClipboardView: View {
                 Button {
                     appState.trayAndClipboard.convertItem(item, to: fmt)
                 } label: {
-                    Text("转 \(fmt.rawValue)")
+                    Text(L10n.convertTo(fmt.rawValue, lang: lang))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Color(hex: "#34D399"))
                         .padding(.horizontal, 8)
@@ -232,7 +234,7 @@ public struct TrayAndClipboardView: View {
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
-                    TextField("搜索剪贴板历史…", text: $tray.clipboardSearch)
+                    TextField(L10n.traySearchPlaceholder(lang), text: $tray.clipboardSearch)
                         .textFieldStyle(.plain)
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white)
@@ -245,7 +247,7 @@ public struct TrayAndClipboardView: View {
                     ForEach(ClipboardCategory.allCases) { cat in
                         let selected = tray.selectedClipboardCategory == cat
                         Button { tray.selectedClipboardCategory = cat } label: {
-                            Text(cat.rawValue)
+                            Text(cat.localizedTitle(in: lang))
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(selected ? .black : .white.opacity(0.75))
                                 .padding(.horizontal, 8)
@@ -262,7 +264,7 @@ public struct TrayAndClipboardView: View {
                     Image(systemName: "doc.on.clipboard")
                         .font(.system(size: 22))
                         .foregroundStyle(.white.opacity(0.38))
-                    Text("暂无剪贴板记录 · 复制任意文本、链接或文件后将自动记录并持久化")
+                    Text(L10n.trayEmptyClipboard(lang))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.55))
                         .multilineTextAlignment(.center)

@@ -24,11 +24,12 @@ public enum FileConverterError: LocalizedError {
     case exportFailed(String)
 
     public var errorDescription: String? {
+        let lang = L10n.currentLanguage
         switch self {
-        case .unsupportedConversion(let msg): msg
-        case .imageLoadFailed: "无法读取源图像文件"
-        case .writeFailed(let msg): "写入转换文件失败：\(msg)"
-        case .exportFailed(let msg): "音视频导出失败：\(msg)"
+        case .unsupportedConversion(let msg): return msg
+        case .imageLoadFailed: return L10n.errImageLoad(lang)
+        case .writeFailed(let msg): return msg
+        case .exportFailed(let msg): return msg
         }
     }
 }
@@ -107,7 +108,7 @@ public enum FileConverterService {
         }
 
         guard let destination = CGImageDestinationCreateWithURL(outputURL as CFURL, utType as CFString, 1, nil) else {
-            throw FileConverterError.writeFailed("无法创建目标图像编码器")
+            throw FileConverterError.writeFailed(L10n.errImageEncoder(L10n.currentLanguage))
         }
 
         var options: [CFString: Any] = [:]
@@ -116,7 +117,7 @@ public enum FileConverterService {
         }
         CGImageDestinationAddImage(destination, cgImage, options as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
-            throw FileConverterError.writeFailed("编码写入失败")
+            throw FileConverterError.writeFailed(L10n.errImageEncode(L10n.currentLanguage))
         }
     }
 
@@ -128,7 +129,7 @@ public enum FileConverterService {
         let doc = PDFDocument()
         doc.insert(page, at: 0)
         guard doc.write(to: outputURL) else {
-            throw FileConverterError.writeFailed("PDF 保存失败")
+            throw FileConverterError.writeFailed(L10n.errPDFSave(L10n.currentLanguage))
         }
     }
 
@@ -140,7 +141,7 @@ public enum FileConverterService {
 
         guard let consumer = CGDataConsumer(url: outputURL as CFURL),
               let ctx = CGContext(consumer: consumer, mediaBox: nil, nil) else {
-            throw FileConverterError.writeFailed("无法创建 PDF 上下文")
+            throw FileConverterError.writeFailed(L10n.errPDFContext(L10n.currentLanguage))
         }
 
         let paragraph = NSMutableParagraphStyle()
@@ -182,7 +183,7 @@ public enum FileConverterService {
         let asset = AVURLAsset(url: sourceURL)
         let preset = target == .m4a ? AVAssetExportPresetAppleM4A : AVAssetExportPresetHighestQuality
         guard let session = AVAssetExportSession(asset: asset, presetName: preset) else {
-            throw FileConverterError.exportFailed("无法初始化导出会话")
+            throw FileConverterError.exportFailed(L10n.errExportSession(L10n.currentLanguage))
         }
         let fileType: AVFileType = target == .m4a ? .m4a : .mp4
         try await session.export(to: outputURL, as: fileType)

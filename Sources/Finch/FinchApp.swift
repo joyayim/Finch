@@ -8,7 +8,7 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
     private var appState: AppState!
     private var panelController: IslandPanelController!
     private var statusItem: NSStatusItem?
-    private var settingsWindow: NSWindow?
+    private var settingsWindowController: SettingsWindowController?
 
     static func main() {
         let app = NSApplication.shared
@@ -28,6 +28,14 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
         }
         state.onQuitApp = {
             NSApp.terminate(nil)
+        }
+        state.onLanguageChanged = { [weak self] in
+            self?.rebuildStatusItemMenu()
+            self?.settingsWindowController?.refreshTitle()
+        }
+        state.onMenuBarVisibilityChanged = { [weak self] in
+            guard let self else { return }
+            self.statusItem?.isVisible = self.appState.showMenuBarIcon
         }
 
         let rootView = AnyView(DynamicIslandRootView(appState: state))
@@ -49,35 +57,56 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
             button.image = NSImage(systemSymbolName: "capsule.tophalf.filled", accessibilityDescription: "Finch")
             button.image?.isTemplate = true
         }
+        item.isVisible = appState.showMenuBarIcon
+        self.statusItem = item
+        rebuildStatusItemMenu()
+    }
+
+    private func rebuildStatusItemMenu() {
+        guard let item = statusItem else { return }
+        let lang = appState.resolvedLanguage
         let menu = NSMenu()
-        menu.addItem(withTitle: "展开 / 收起灵动岛", action: #selector(toggleIsland), keyEquivalent: "i").target = self
+
+        menu.addItem(withTitle: L10n.menuToggleIsland(lang), action: #selector(toggleIsland), keyEquivalent: "i").target = self
         menu.addItem(.separator())
 
         let themeMenu = NSMenu()
         for theme in MaterialTheme.allCases {
-            let entry = NSMenuItem(title: theme.rawValue, action: #selector(selectTheme(_:)), keyEquivalent: "")
+            let entry = NSMenuItem(title: theme.localizedTitle(in: lang), action: #selector(selectTheme(_:)), keyEquivalent: "")
             entry.target = self
             entry.representedObject = theme.rawValue
+            entry.state = (appState.materialTheme == theme) ? .on : .off
             themeMenu.addItem(entry)
         }
-        let themeItem = NSMenuItem(title: "切换视觉材质", action: nil, keyEquivalent: "")
+        let themeItem = NSMenuItem(title: L10n.menuMaterialTheme(lang), action: nil, keyEquivalent: "")
         themeItem.submenu = themeMenu
         menu.addItem(themeItem)
 
+        let langMenu = NSMenu()
+        for option in AppLanguage.allCases {
+            let entry = NSMenuItem(title: option.displayName(in: lang), action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = option.rawValue
+            entry.state = (appState.appLanguage == option) ? .on : .off
+            langMenu.addItem(entry)
+        }
+        let langItem = NSMenuItem(title: L10n.languageLabel(lang), action: nil, keyEquivalent: "")
+        langItem.submenu = langMenu
+        menu.addItem(langItem)
+
         let demoMenu = NSMenu()
-        demoMenu.addItem(withTitle: "模拟 Claude Code 审批", action: #selector(demoApproval), keyEquivalent: "").target = self
-        demoMenu.addItem(withTitle: "模拟会议入会提醒", action: #selector(demoMeeting), keyEquivalent: "").target = self
-        demoMenu.addItem(withTitle: "模拟文件收纳提醒", action: #selector(demoFileToast), keyEquivalent: "").target = self
-        let demoItem = NSMenuItem(title: "触发实时活动演示", action: nil, keyEquivalent: "")
+        demoMenu.addItem(withTitle: L10n.menuDemoApproval(lang), action: #selector(demoApproval), keyEquivalent: "").target = self
+        demoMenu.addItem(withTitle: L10n.menuDemoMeeting(lang), action: #selector(demoMeeting), keyEquivalent: "").target = self
+        demoMenu.addItem(withTitle: L10n.menuDemoFile(lang), action: #selector(demoFileToast), keyEquivalent: "").target = self
+        let demoItem = NSMenuItem(title: L10n.menuDemoActivities(lang), action: nil, keyEquivalent: "")
         demoItem.submenu = demoMenu
         menu.addItem(demoItem)
 
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Finch 设置…", action: #selector(openSettingsWindow), keyEquivalent: ",").target = self
-        menu.addItem(withTitle: "退出 Finch", action: #selector(quitApp), keyEquivalent: "q").target = self
+        menu.addItem(withTitle: L10n.menuSettings(lang), action: #selector(openSettingsWindow), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: L10n.menuQuit(lang), action: #selector(quitApp), keyEquivalent: "q").target = self
 
         item.menu = menu
-        self.statusItem = item
     }
 
     @objc private func toggleIsland() {
@@ -88,6 +117,13 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
         if let raw = sender.representedObject as? String,
            let theme = MaterialTheme(rawValue: raw) {
             appState.materialTheme = theme
+        }
+    }
+
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String,
+           let language = AppLanguage(rawValue: raw) {
+            appState.appLanguage = language
         }
     }
 
@@ -104,20 +140,10 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSettingsWindow() {
-        if let window = settingsWindow {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
+        if settingsWindowController == nil {
+            settingsWindowController = SettingsWindowController(appState: appState)
         }
-        let hosting = NSHostingController(rootView: SettingsView(appState: appState))
-        let window = NSWindow(contentViewController: hosting)
-        window.title = "Finch 灵动岛设置"
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.center()
-        window.isReleasedWhenClosed = false
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        self.settingsWindow = window
+        settingsWindowController?.show()
     }
 
     @objc private func quitApp() {
