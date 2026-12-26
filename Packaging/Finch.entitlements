@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Required under Hardened Runtime to control Apple Music, Spotify, and system volume via AppleEvents -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+    <!-- Mirror前置摄像头预览 -->
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <!-- 提词器语音跟随麦克风输入 -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    <!-- 系统日历与提醒事项读取/写入 -->
+    <key>com.apple.security.personal-information.calendars</key>
+    <true/>
+    <!-- LRCLIB 同步歌词与专辑封面拉取 -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- 本地 127.0.0.1:27182 AI Agent Hook 桥接服务 -->
+    <key>com.apple.security.network.server</key>
+    <true/>
+</dict>
+</plist>

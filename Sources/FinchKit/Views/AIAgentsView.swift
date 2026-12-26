@@ -1,0 +1,259 @@
+import AppKit
+import SwiftUI
+
+public struct AIAgentsView: View {
+    @Bindable public var appState: AppState
+
+    public init(appState: AppState) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        VStack(spacing: 8) {
+            if let pending = appState.aiAgents.pendingApprovals.first {
+                pendingApprovalBanner(pending)
+            }
+
+            // Header bar with port badge + Advanced toggle
+            HStack {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(appState.aiAgents.isServerRunning ? Color(hex: "#34D399") : Color(hex: "#FB7185"))
+                        .frame(width: 6.5, height: 6.5)
+                    Text("本地桥接 127.0.0.1:\(appState.aiAgents.listeningPort)")
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.68))
+                }
+                Spacer()
+                Button {
+                    appState.agentsAdvancedMode.toggle()
+                } label: {
+                    Text(appState.agentsAdvancedMode ? "高级模式：开" : "高级模式：关")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(appState.agentsAdvancedMode ? Color(hex: "#38BDF8") : .white.opacity(0.6))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3.5)
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    appState.aiAgents.refreshLocalAIProcesses()
+                } label: {
+                    Text("刷新检测")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.82))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3.5)
+                        .background(Capsule().fill(Color.white.opacity(0.10)))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    copyHookCommand()
+                } label: {
+                    Text(appState.copiedHook ? "已复制 Hook" : "复制 Hook")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3.5)
+                        .background(Capsule().fill(Color(hex: "#34D399")))
+                }
+                .buttonStyle(.plain)
+            }
+
+            // Side-by-side Dual Coding Agent Cards (Real running processes & Hook sessions)
+            HStack(spacing: 10) {
+                ForEach(Array(appState.aiAgents.activeSessions.prefix(2))) { session in
+                    sessionCard(session)
+                }
+                if appState.aiAgents.activeSessions.isEmpty {
+                    Text("当前未检测到运行中的本地 AI 工具（支持 Antigravity / Claude Code / Codex / Cursor / Ollama）")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .islandCard(cornerRadius: 14, tintOpacity: 0.05)
+                }
+            }
+            .frame(maxHeight: .infinity)
+
+            // Compact multi-provider usage quota strip (real hook data only)
+            if appState.aiAgents.usageProviders.isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: "link.badge.plus")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color(hex: "#38BDF8"))
+                    Text("实时进程监控已开启 · 通过 finch-hook.sh usage 可接入精确配额进度")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.white.opacity(0.72))
+                        .lineLimit(1)
+                    Spacer()
+                    Button {
+                        copyHookCommand()
+                    } label: {
+                        Text("复制接入命令")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Color(hex: "#38BDF8"))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(Color(hex: "#38BDF8").opacity(0.16)))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 11)
+                .frame(height: 44)
+                .islandCard(cornerRadius: 12, tintOpacity: 0.055)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(appState.aiAgents.usageProviders.prefix(3)) { provider in
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack {
+                                Text(provider.name)
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.86))
+                                    .lineLimit(1)
+                                Spacer()
+                                Text("\(Int(provider.sessionPercent * 100))%")
+                                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(Color(hex: provider.accentHex))
+                            }
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color.white.opacity(0.12))
+                                    Capsule()
+                                        .fill(Color(hex: provider.accentHex))
+                                        .frame(width: max(5, geo.size.width * min(1, max(0, provider.sessionPercent))))
+                                }
+                            }
+                            .frame(height: 4.5)
+                            Text("周 \(Int(provider.weeklyPercent * 100))% · \(provider.resetLabel)")
+                                .font(.system(size: 8.5))
+                                .foregroundStyle(.white.opacity(0.45))
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .frame(maxWidth: .infinity)
+                        .islandCard(cornerRadius: 12, tintOpacity: 0.055)
+                    }
+                }
+                .frame(height: 50)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func copyHookCommand() {
+        let cmd = """
+        curl -s -X POST http://127.0.0.1:\(appState.aiAgents.listeningPort)/api/agent/usage \
+          -H 'Content-Type: application/json' \
+          -d '{"provider":"Claude Code","sessionPercent":0.35,"weeklyPercent":0.22,"resetLabel":"2h 后重置"}'
+        """
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(cmd, forType: .string)
+        appState.copiedHook = true
+        appState.presentToast(IslandToast(
+            title: "已复制本地桥接命令",
+            subtitle: "127.0.0.1:\(appState.aiAgents.listeningPort)",
+            iconName: "doc.on.clipboard.fill",
+            accentHex: "#34D399",
+            duration: 2.0
+        ))
+    }
+
+    private func sessionCard(_ session: AgentSession) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Circle()
+                    .fill(session.isWorking ? Color(hex: "#34D399") : Color(hex: "#94A3B8"))
+                    .frame(width: 7, height: 7)
+                Text(session.agent)
+                    .font(.system(size: 12.5, weight: .bold))
+                    .foregroundStyle(.white)
+                Spacer()
+                Text(session.status)
+                    .font(.system(size: 9.5, design: .monospaced))
+                    .foregroundStyle(Color(hex: "#34D399"))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Color(hex: "#34D399").opacity(0.14)))
+            }
+
+            Text(session.detail)
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.8))
+                .lineLimit(2)
+
+            Spacer(minLength: 0)
+
+            if appState.agentsAdvancedMode {
+                HStack {
+                    Text("会话：\(session.session)")
+                        .font(.system(size: 9.5, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.5))
+                    Spacer()
+                    if session.tokensUsed > 0 {
+                        Text("\(session.tokensUsed / 1000)k tok")
+                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Color(hex: "#38BDF8"))
+                    }
+                }
+            }
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .islandCard(cornerRadius: 15, tintOpacity: 0.065)
+    }
+
+    private func pendingApprovalBanner(_ req: AgentApprovalRequest) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "shield.lefthalf.filled.badge.checkmark")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Color(hex: "#FBBF24"))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(req.agent) 请求 \(req.tool)")
+                    .font(.system(size: 11.5, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(req.command)
+                    .font(.system(size: 10.5, design: .monospaced))
+                    .foregroundStyle(Color(hex: "#FDE68A"))
+                    .lineLimit(1)
+            }
+            Spacer()
+            Button {
+                appState.aiAgents.decideApproval(id: req.id, approved: false)
+            } label: {
+                Text("拒绝")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color(hex: "#FDA4AF"))
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: "#FB7185").opacity(0.2)))
+            }
+            .buttonStyle(.plain)
+            Button {
+                appState.aiAgents.decideApproval(id: req.id, approved: true)
+            } label: {
+                Text("批准")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: "#34D399")))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .islandCard(cornerRadius: 13, tintOpacity: 0.12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(Color(hex: "#FBBF24").opacity(0.5), lineWidth: 1)
+        )
+    }
+}

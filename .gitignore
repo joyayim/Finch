@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+
+# Swift Package Manager & Build Outputs
+.build/
+.swiftpm/
+build/
+DerivedData/
+*.dmg
+*.zip
+
+# Xcode
+*.xcuserdata/
+*.xcworkspace/
+*.xcodeproj/project.xcworkspace/
+*.xcodeproj/xcuserdata/
+
+# Environment & Secrets
+.env
+.env.*
+*.p12
+*.mobileprovision
+*.provisionprofile

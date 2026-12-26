@@ -1,0 +1,416 @@
+import AppKit
+import CoreGraphics
+import Foundation
+import SwiftUI
+
+public final class IslandPanel: NSPanel {
+    public override init(
+        contentRect: NSRect,
+        styleMask style: NSWindow.StyleMask,
+        backing backingStoreType: NSWindow.BackingStoreType,
+        defer flag: Bool
+    ) {
+        super.init(
+            contentRect: contentRect,
+            styleMask: style,
+            backing: backingStoreType,
+            defer: flag
+        )
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 3)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        isMovable = false
+        acceptsMouseMovedEvents = true
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+    }
+
+    public override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        // Critical: allow panel to sit directly inside the 40pt top menu bar / Dynamic Island band
+        frameRect
+    }
+
+    public override var canBecomeKey: Bool { true }
+    public override var canBecomeMain: Bool { false }
+}
+
+@MainActor
+public final class PassThroughHostingView<Content: View>: NSHostingView<Content> {
+    public var activeHitRectProvider: (() -> CGRect)?
+    public var activeHitRectsProvider: (() -> [CGRect])?
+    public var exclusionRectProvider: (() -> CGRect?)?
+    public var onDirectTouchDetected: (() -> Void)?
+    public var onFilesDropped: (([URL]) -> Void)?
+    public var onTextDropped: ((String) -> Void)?
+    public var onDragHoverChanged: ((Bool) -> Void)?
+    public var onEscapePressed: (() -> Void)?
+
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        allowedTouchTypes = [.direct, .indirect]
+        registerForDraggedTypes([.fileURL, .URL, .string, .png, .tiff])
+    }
+
+    public override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    public func hitTestTopDown(_ topDownPoint: CGPoint) -> Bool {
+        // Always let clicks/taps inside MacBook's native Dynamic Island pass through to MenuBarAgent.
+        if let exclusion = exclusionRectProvider?(), exclusion.contains(topDownPoint) {
+            return false
+        }
+        let rects = activeHitRectsProvider?() ?? (activeHitRectProvider.map { [$0()] } ?? [])
+        return rects.contains { $0.insetBy(dx: -8.0, dy: -8.0).contains(topDownPoint) }
+    }
+
+    public override func hitTest(_ point: NSPoint) -> NSView? {
+        let localPoint = superview != nil ? convert(point, from: superview) : point
+        let topDownPoint = CGPoint(
+            x: localPoint.x,
+            y: isFlipped ? localPoint.y : (bounds.height - localPoint.y)
+        )
+        guard hitTestTopDown(topDownPoint) else {
+            return nil
+        }
+        return super.hitTest(point) ?? self
+    }
+
+    public override func touchesBegan(with event: NSEvent) {
+        let beganTouches = event.touches(matching: .began, in: self)
+        if beganTouches.contains(where: { $0.type == .direct }) {
+            onDirectTouchDetected?()
+        }
+        super.touchesBegan(with: event)
+    }
+
+    public override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 { // Escape
+            onEscapePressed?()
+            return
+        }
+        super.keyDown(with: event)
+    }
+
+    // MARK: Drag & Drop Destination
+
+    public override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        onDragHoverChanged?(true)
+        return .copy
+    }
+
+    public override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        onDragHoverChanged?(true)
+        return .copy
+    }
+
+    public override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        onDragHoverChanged?(false)
+    }
+
+    public override func draggingEnded(_ sender: any NSDraggingInfo) {
+        onDragHoverChanged?(false)
+    }
+
+    public override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        defer { onDragHoverChanged?(false) }
+        let pb = sender.draggingPasteboard
+
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           !urls.isEmpty {
+            onFilesDropped?(urls)
+            return true
+        }
+        if let str = pb.string(forType: .string), !str.isEmpty {
+            onTextDropped?(str)
+            return true
+        }
+        return false
+    }
+}
+
+@MainActor
+public final class IslandPanelController {
+    public let appState: AppState
+    public let panel: IslandPanel
+    public let hostingView: PassThroughHostingView<AnyView>
+
+    private var globalMouseMoveMonitor: Any?
+    private var localMouseMoveMonitor: Any?
+    private var globalMouseDownMonitor: Any?
+    private var globalDragMonitor: Any?
+    private var localKeyMonitor: Any?
+    private var screenObserver: NSObjectProtocol?
+
+    private var hoverOpenTask: Task<Void, Never>?
+    private var hoverCloseTask: Task<Void, Never>?
+    private var dragEndResetTask: Task<Void, Never>?
+    private var lastDragChangeCount: Int = NSPasteboard(name: .drag).changeCount
+    private var dragSamples: [(time: TimeInterval, x: CGFloat)] = []
+
+    public init(appState: AppState, rootView: AnyView) {
+        self.appState = appState
+        let canvas = AppState.canvasSize
+        let (_, metrics) = ScreenIslandMetrics.resolvePreferredScreen()
+        appState.metrics = metrics
+
+        let panelRect = CGRect(
+            x: metrics.cutoutRectInScreen.midX - canvas.width / 2.0,
+            y: metrics.screenFrame.maxY - canvas.height,
+            width: canvas.width,
+            height: canvas.height
+        )
+
+        self.panel = IslandPanel(
+            contentRect: panelRect,
+            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+
+        let host = PassThroughHostingView(rootView: rootView)
+        host.frame = CGRect(origin: .zero, size: canvas)
+        host.autoresizingMask = [.width, .height]
+        self.hostingView = host
+
+        host.activeHitRectsProvider = { [weak appState] in
+            guard let appState else { return [] }
+            return appState.activeHitRects(in: AppState.canvasSize)
+        }
+        host.exclusionRectProvider = { [weak appState] in
+            guard let appState else { return nil }
+            return appState.nativeIslandExclusionRect(in: AppState.canvasSize)
+        }
+        host.onDirectTouchDetected = { [weak appState] in
+            guard let appState else { return }
+            appState.lastInteractionWasDirectTouch = true
+            appState.isPinnedByTouchOrClick = true
+        }
+        host.onFilesDropped = { [weak appState] urls in
+            guard let appState else { return }
+            appState.trayAndClipboard.addFiles(urls)
+            appState.isFileDragHovering = false
+            appState.expand(to: .tray, pinned: true)
+        }
+        host.onTextDropped = { [weak appState] text in
+            guard let appState else { return }
+            appState.trayAndClipboard.addDroppedText(text)
+            appState.isFileDragHovering = false
+            appState.expand(to: .tray, pinned: true)
+        }
+        host.onDragHoverChanged = { [weak appState] hovering in
+            guard let appState else { return }
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                appState.isFileDragHovering = hovering
+            }
+        }
+        host.onEscapePressed = { [weak appState] in
+            appState?.collapse()
+        }
+
+        panel.contentView = host
+        repositionPanel()
+        installMonitors()
+    }
+
+    public func show() {
+        repositionPanel()
+        panel.orderFrontRegardless()
+    }
+
+    public func hide() {
+        panel.orderOut(nil)
+    }
+
+    public func teardown() {
+        hoverOpenTask?.cancel()
+        hoverCloseTask?.cancel()
+        dragEndResetTask?.cancel()
+        if let m = globalMouseMoveMonitor { NSEvent.removeMonitor(m) }
+        if let m = localMouseMoveMonitor { NSEvent.removeMonitor(m) }
+        if let m = globalMouseDownMonitor { NSEvent.removeMonitor(m) }
+        if let m = globalDragMonitor { NSEvent.removeMonitor(m) }
+        if let m = localKeyMonitor { NSEvent.removeMonitor(m) }
+        if let o = screenObserver { NotificationCenter.default.removeObserver(o) }
+    }
+
+    public func repositionPanel() {
+        let (_, metrics) = ScreenIslandMetrics.resolvePreferredScreen()
+        appState.metrics = metrics
+        let canvas = AppState.canvasSize
+        let originX = metrics.cutoutRectInScreen.midX - canvas.width / 2.0
+        let originY = metrics.screenFrame.maxY - canvas.height
+        panel.setFrame(CGRect(x: originX, y: originY, width: canvas.width, height: canvas.height), display: true)
+    }
+
+    private func screenRect(forTopDownCanvasRect rect: CGRect) -> CGRect {
+        let pFrame = panel.frame
+        return CGRect(
+            x: pFrame.minX + rect.minX,
+            y: pFrame.maxY - rect.maxY,
+            width: rect.width,
+            height: rect.height
+        )
+    }
+
+    private func isPointInsideFinch(_ screenPoint: CGPoint, padding: CGFloat) -> Bool {
+        let exclusion = screenRect(forTopDownCanvasRect: appState.nativeIslandExclusionRect())
+        if (appState.expansionMode == .compact || appState.expansionMode == .peek) && exclusion.contains(screenPoint) {
+            return false
+        }
+        return appState.activeHitRects().contains { rect in
+            screenRect(forTopDownCanvasRect: rect).insetBy(dx: -padding, dy: -padding).contains(screenPoint)
+        }
+    }
+
+    private func installMonitors() {
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.repositionPanel() }
+        }
+
+        globalMouseMoveMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
+            Task { @MainActor in self?.handlePointerMoved() }
+        }
+
+        localMouseMoveMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
+            Task { @MainActor in self?.handlePointerMoved() }
+            return event
+        }
+
+        globalMouseDownMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor in self?.handleGlobalPointerDown() }
+        }
+
+        globalDragMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged]) { [weak self] _ in
+            Task { @MainActor in self?.handleGlobalDrag() }
+        }
+
+        localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
+            if event.keyCode == 53, self?.appState.expansionMode != .compact {
+                self?.appState.collapse()
+                return nil
+            }
+            return event
+        }
+    }
+
+    private func handlePointerMoved() {
+        let mouseLoc = NSEvent.mouseLocation
+        let inside = isPointInsideFinch(mouseLoc, padding: 8)
+        appState.isPointerHoveringIsland = inside
+
+        let canvasPoint = CGPoint(
+            x: mouseLoc.x - panel.frame.minX,
+            y: panel.frame.maxY - mouseLoc.y
+        )
+        let exclusion = appState.nativeIslandExclusionRect(in: AppState.canvasSize)
+
+        if inside {
+            if (appState.expansionMode == .compact || appState.expansionMode == .peek),
+               canvasPoint.y <= 44.0,
+               !exclusion.contains(canvasPoint) {
+                if canvasPoint.x < AppState.canvasSize.width / 2.0 {
+                    appState.previewWingOnHover(.left)
+                } else if canvasPoint.x > AppState.canvasSize.width / 2.0 {
+                    appState.previewWingOnHover(.right)
+                }
+            }
+            hoverCloseTask?.cancel()
+            hoverCloseTask = nil
+            if appState.expansionMode == .compact && appState.hoverToOpenEnabled && hoverOpenTask == nil {
+                let delay = max(60, appState.hoverDelayMs)
+                hoverOpenTask = Task { [weak self] in
+                    try? await Task.sleep(for: .milliseconds(delay))
+                    guard let self, !Task.isCancelled else { return }
+                    self.hoverOpenTask = nil
+                    if self.appState.isPointerHoveringIsland && self.appState.expansionMode == .compact {
+                        self.appState.peek(pinned: false)
+                    }
+                }
+            }
+        } else {
+            appState.hoveredCompactWing = nil
+            hoverOpenTask?.cancel()
+            hoverOpenTask = nil
+            if appState.expansionMode != .compact && !appState.isPinnedByTouchOrClick && !appState.isLockedOpen && !appState.isFileDragHovering && hoverCloseTask == nil {
+                hoverCloseTask = Task { [weak self] in
+                    try? await Task.sleep(for: .milliseconds(320))
+                    guard let self, !Task.isCancelled else { return }
+                    self.hoverCloseTask = nil
+                    if !self.appState.isPointerHoveringIsland && !self.appState.isPinnedByTouchOrClick && !self.appState.isLockedOpen {
+                        self.appState.collapse(clearPin: true)
+                    }
+                }
+            }
+        }
+    }
+
+    private func handleGlobalPointerDown() {
+        guard appState.expansionMode != .compact, !appState.isLockedOpen else { return }
+        let mouseLoc = NSEvent.mouseLocation
+        if !isPointInsideFinch(mouseLoc, padding: 12) {
+            appState.collapse(clearPin: true)
+        }
+    }
+
+    private func handleGlobalDrag() {
+        let dragPB = NSPasteboard(name: .drag)
+        let hasNewDrag = dragPB.changeCount != lastDragChangeCount || (dragPB.types?.isEmpty == false)
+        guard hasNewDrag else { return }
+        lastDragChangeCount = dragPB.changeCount
+
+        let mouseLoc = NSEvent.mouseLocation
+        let now = ProcessInfo.processInfo.systemUptime
+        dragSamples.append((now, mouseLoc.x))
+        dragSamples.removeAll { now - $0.time > 0.55 }
+
+        // NotchNook Pro pointer-shake-to-open Pockets detector:
+        // 3 alternating horizontal direction flips (|dx| > 18 pt) within 0.55s
+        var flips = 0
+        var lastDir = 0
+        for idx in 1..<dragSamples.count {
+            let dx = dragSamples[idx].x - dragSamples[idx - 1].x
+            if abs(dx) > 18.0 {
+                let dir = dx > 0 ? 1 : -1
+                if lastDir != 0 && dir != lastDir {
+                    flips += 1
+                }
+                lastDir = dir
+            }
+        }
+        let shakenOpen = flips >= 3
+
+        let islandCenterX = appState.metrics.cutoutRectInScreen.midX
+        let maxY = appState.metrics.screenFrame.maxY
+        let nearTopCenter = abs(mouseLoc.x - islandCenterX) <= 250 && (maxY - mouseLoc.y) <= 160
+
+        if (nearTopCenter || shakenOpen) && !appState.isFileDragHovering {
+            appState.triggerHaptic(.alignment)
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                appState.isFileDragHovering = true
+            }
+            if shakenOpen {
+                dragSamples.removeAll()
+            }
+        }
+
+        dragEndResetTask?.cancel()
+        dragEndResetTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(650))
+            guard let self, !Task.isCancelled else { return }
+            if self.appState.isFileDragHovering && !self.appState.isPointerHoveringIsland {
+                withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) {
+                    self.appState.isFileDragHovering = false
+                }
+            }
+        }
+    }
+}
