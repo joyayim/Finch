@@ -104,7 +104,7 @@ STRINGS
 
 cat > "${RESOURCES_DIR}/en.lproj/InfoPlist.strings" << 'STRINGS'
 "NSCalendarsFullAccessUsageDescription" = "Finch reads your Calendar to display upcoming meetings and provide one-click join buttons in the Dynamic Island.";
-"NSRemindersFullAccessUsageDescription" = "Finch reads your Reminders to sync your to-do list inside Nook.";
+"NSRemindersFullAccessUsageDescription" = "Finch reads your Reminders to sync your to-do list inside Finch.";
 "NSCameraUsageDescription" = "Finch uses the front camera for the Mirror feature and stops immediately when you leave the tab.";
 "NSMicrophoneUsageDescription" = "Finch listens to live microphone levels only when Voice Follow is enabled in the Prompter (never recorded).";
 "NSAppleEventsUsageDescription" = "Finch communicates with Apple Music or Spotify to sync playback status, artwork, and volume sliders.";
@@ -112,12 +112,13 @@ STRINGS
 
 cat > "${RESOURCES_DIR}/ja.lproj/InfoPlist.strings" << 'STRINGS'
 "NSCalendarsFullAccessUsageDescription" = "Finch は次の会議とワンクリック参加ボタンをアイランドに表示するためカレンダーを読み取ります。";
-"NSRemindersFullAccessUsageDescription" = "Finch は Nook の ToDo リストを同期するためリマインダーを読み取ります。";
+"NSRemindersFullAccessUsageDescription" = "Finch は ToDo リストを同期するためリマインダーを読み取ります。";
 "NSCameraUsageDescription" = "Finch はミラー機能のためフロントカメラを使用し、ページを離れると直ちに停止します。";
 "NSMicrophoneUsageDescription" = "Finch はプロンプターの音声追従が有効な間のみ音量レベルを解析します（録音しません）。";
 "NSAppleEventsUsageDescription" = "Finch は再生状態・アートワーク・音量を連携するため Apple Music または Spotify と通信します。";
 STRINGS
 
+xattr -cr "${APP_DIR}" 2>/dev/null || true
 echo "[3/4] Signing Finch.app (identity: ${SIGN_IDENTITY})..."
 if [[ "${SIGN_IDENTITY}" == "-" ]]; then
   codesign --force --deep --sign - "${APP_DIR}"

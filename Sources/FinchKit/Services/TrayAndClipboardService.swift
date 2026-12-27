@@ -154,7 +154,7 @@ public final class TrayAndClipboardService {
 
     private static let legacyDemoClipboardContents: Set<String> = [
         "curl -s http://127.0.0.1:27182/api/health",
-        "https://lo.cafe/zh-hans/notchnook/",
+        "https://github.com/joyayim/Finch",
         "PROLED XDR · 59pt 动态岛切口 + 40pt 菜单栏居中悬浮",
         "glassEffect(.regular.tint(.black.opacity(0.42)).interactive(), in: RoundedRectangle(cornerRadius: 36, style: .continuous))"
     ]
@@ -461,7 +461,7 @@ public final class TrayAndClipboardService {
                 isPinned: true
             ),
             ClipboardEntry(
-                content: "https://lo.cafe/zh-hans/notchnook/",
+                content: "https://github.com/joyayim/Finch",
                 category: .link,
                 copiedAt: now.addingTimeInterval(-420)
             )

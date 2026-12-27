@@ -103,7 +103,7 @@ public struct IslandMaterialBackground: View {
                 BehindWindowBlurView(cornerRadius: cornerRadius)
                     .clipShape(shape)
 
-                // NotchNook Pro 2.0 Liquid Glass: deep #040406 upper band melting into
+                // Finch Liquid Glass: deep #040406 upper band melting into
                 // genuinely translucent glass lens refraction along the bottom 38%
                 shape.fill(
                     LinearGradient(

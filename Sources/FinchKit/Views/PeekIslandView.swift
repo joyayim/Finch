@@ -390,7 +390,7 @@ public struct PeekIslandView: View {
 
             HStack(spacing: 8) {
                 Button {
-                    appState.expand(to: .nook, pinned: true)
+                    appState.expand(to: .finch, pinned: true)
                 } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: 12.5, weight: .semibold))
@@ -403,7 +403,7 @@ public struct PeekIslandView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help(L10n.peekExpandNook(lang))
+                .help(L10n.peekExpandFinch(lang))
 
                 Button {
                     appState.widgets.togglePomodoro()

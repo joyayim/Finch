@@ -141,7 +141,7 @@ public struct SettingsView: View {
         case .liquid: liquidTab
         case .gestures: gesturesTab
         case .liveActivities: liveActivitiesTab
-        case .nook: nookTab
+        case .finch: finchTab
         case .tray: trayTab
         case .dropZone: dropZoneTab
         case .aiAgents: aiAgentsTab
@@ -150,7 +150,7 @@ public struct SettingsView: View {
         }
     }
 
-    // MARK: - 1. General Tab (Exact NotchNook-Style macOS Preferences Layout)
+    // MARK: - 1. General Tab (Native macOS Preferences Layout)
 
     private var generalTab: some View {
         let launchBinding = Binding<Bool>(
@@ -449,16 +449,94 @@ public struct SettingsView: View {
             MacSectionDivider()
 
             MacSettingsRow(label: L10n.settingsFloatingDock(lang), topAligned: true) {
+                let dockSizeBinding = Binding<Double>(
+                    get: { Double(appState.dockScale * 100.0) },
+                    set: { appState.dockScale = CGFloat($0 / 100.0) }
+                )
                 VStack(alignment: .leading, spacing: 9) {
+                    HStack(spacing: 8) {
+                        Text(L10n.settingsDockSize(lang))
+                            .font(.system(size: 12))
+                        MacSliderBoxRow(
+                            value: dockSizeBinding,
+                            range: 85...118,
+                            step: 1,
+                            format: "%.0f",
+                            suffix: "%"
+                        )
+                    }
                     MacCheckboxRow(
-                        title: L10n.settingsDynamicWingShrink(lang),
-                        caption: L10n.settingsDynamicWingShrinkCaption(lang),
-                        isOn: $appState.dynamicWingShrinkEnabled
+                        title: L10n.settingsDockMagnification(lang),
+                        isOn: $appState.dockMagnificationEnabled
+                    )
+                    MacCheckboxRow(
+                        title: L10n.settingsDockAutoHide(lang),
+                        isOn: $appState.dockAutoHideEnabled
                     )
                     MacCheckboxRow(
                         title: L10n.settingsShowMirrorInDock(lang),
                         isOn: $appState.showMirrorInDock
                     )
+                    MacCheckboxRow(
+                        title: L10n.settingsShowSettingsInDock(lang),
+                        isOn: $appState.showSettingsInDock
+                    )
+                    MacCheckboxRow(
+                        title: L10n.settingsDynamicWingShrink(lang),
+                        caption: L10n.settingsDynamicWingShrinkCaption(lang),
+                        isOn: $appState.dynamicWingShrinkEnabled
+                    )
+                }
+            }
+
+            MacSectionDivider()
+
+            MacSettingsRow(label: L10n.settingsDockItemsOrder(lang), topAligned: true) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(appState.orderedCustomizeDockTabs) { tab in
+                        let isEnabled = appState.dockTabs.contains(tab)
+                        let idx = appState.dockTabs.firstIndex(of: tab)
+                        HStack(spacing: 8) {
+                            Toggle(isOn: Binding(
+                                get: { isEnabled },
+                                set: { _ in appState.toggleDockTab(tab) }
+                            )) {
+                                Label(tab.localizedTitle(in: lang), systemImage: tab.iconName)
+                                    .font(.system(size: 12.5))
+                            }
+                            .toggleStyle(.checkbox)
+                            .disabled(isEnabled && appState.dockTabs.count <= 1)
+
+                            Spacer()
+
+                            if isEnabled, let idx {
+                                Button {
+                                    appState.moveDockTab(tab, direction: -1)
+                                } label: {
+                                    Image(systemName: "chevron.up")
+                                        .font(.system(size: 10, weight: .semibold))
+                                }
+                                .buttonStyle(.borderless)
+                                .disabled(idx == 0)
+
+                                Button {
+                                    appState.moveDockTab(tab, direction: 1)
+                                } label: {
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 10, weight: .semibold))
+                                }
+                                .buttonStyle(.borderless)
+                                .disabled(idx == appState.dockTabs.count - 1)
+                            }
+                        }
+                        .frame(maxWidth: 320)
+                    }
+
+                    Button(L10n.dockResetDefault(lang)) {
+                        appState.resetDockToDefault()
+                    }
+                    .controlSize(.small)
+                    .padding(.top, 4)
                 }
             }
         }
@@ -597,16 +675,16 @@ public struct SettingsView: View {
         }
     }
 
-    // MARK: - 5. Nook Workspace Tab
+    // MARK: - 5. Finch Workspace Tab
 
-    private var nookTab: some View {
+    private var finchTab: some View {
         @Bindable var prompter = appState.prompter
         @Bindable var mirror = appState.mirror
 
         return VStack(alignment: .leading, spacing: 14) {
             MacSettingsRow(label: L10n.settingsEnabledWidgets(lang), topAligned: true) {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(NookWidgetID.allCases) { widget in
+                    ForEach(FinchWidgetID.allCases) { widget in
                         let isEnabled = appState.enabledWidgets.contains(widget)
                         HStack(spacing: 8) {
                             Toggle(isOn: Binding(

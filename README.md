@@ -90,7 +90,7 @@ open build/Finch.app
 
 | 模块 | 核心能力 | 真实数据源 |
 | :--- | :--- | :--- |
-| **Nook 工作台** | 番茄钟滚轮计时、三条真实音量滑块（系统 / Spotify & Music / 提示音）、CPU 与内存实时曲线、迷你日历 | Mach 内核遥测 · AppleEvents · EventKit |
+| **Finch 工作台** | 番茄钟滚轮计时、三条真实音量滑块（系统 / Spotify & Music / 提示音）、CPU 与内存实时曲线、迷你日历 | Mach 内核遥测 · AppleEvents · EventKit |
 | **歌词（Lyrics）** | 沉浸式 5 行卡拉 OK 歌词与分栏播控切换，展示真实专辑封面与实时播放进度 | Spotify / Apple Music + [LRCLIB](https://lrclib.net/) 本地缓存 |
 | **日历（Calendar）** | 月视图与当日日程列表，自动提取 Google Meet / Zoom / Teams / Webex / 飞书 / 腾讯会议链接一键入会 | macOS `EventKit`（跨月窗口）+ 本地持久化日程 |
 | **文件仓（Tray）** | 多口袋暂存、拖拽/摇晃呼出、一键 **AirDrop**、本地格式转换（PNG/JPG/TXT/MD → PDF 等）、可搜索置顶剪贴板 | `NSPasteboard` · `NSSharingService` · 本地持久化 |
@@ -115,7 +115,7 @@ open build/Finch.app
 | 操作 | 触发效果 |
 | :--- | :--- |
 | **悬停左翼 / 右翼** | 在菜单栏下方弹出对应内容的轻量预览卡（Peek），跨翼移动自动切换 |
-| **点击左翼 / 右翼** | 直接展开对应的完整工作台（日历 / 歌词 / 文件仓 / AI 代理 / Nook） |
+| **点击左翼 / 右翼** | 直接展开对应的完整工作台（日历 / 歌词 / 文件仓 / AI 代理 / Finch） |
 | **点击预览卡 / 下拉** | 展开完整工作台；上滑、按 `Esc` 或点击外部区域自动收起 |
 | **展开态左右横滑** | 在 8 个工作台之间流畅切换 |
 | **拖文件到顶部 / 拖拽时轻摇鼠标** | 立即呼出文件仓接收区，松手收纳并支持 AirDrop 或格式转换 |

@@ -13,7 +13,7 @@ public final class SystemTelemetryService {
 
     public var outputVolume: Double = 0.5
     public var playerVolume: Double = 1.0
-    public var activeAudioAppName: String = L10n.nookMediaVolume(L10n.currentLanguage)
+    public var activeAudioAppName: String = L10n.finchMediaVolume(L10n.currentLanguage)
     public var mediaSourcePreference: MediaSourcePreference = .system
     public var alertVolume: Double = 0.8
     public var isMuted: Bool = false
@@ -80,7 +80,7 @@ public final class SystemTelemetryService {
         if let app = detectedAudioApp {
             activeAudioAppName = L10n.audioAppVolume(app, lang: lang)
         } else {
-            activeAudioAppName = L10n.nookMediaVolume(lang)
+            activeAudioAppName = L10n.finchMediaVolume(lang)
         }
     }
 
@@ -178,7 +178,7 @@ public final class SystemTelemetryService {
                     self.playerVolume = mediaVol
                 } else {
                     self.detectedAudioApp = nil
-                    self.activeAudioAppName = L10n.nookMediaVolume(L10n.currentLanguage)
+                    self.activeAudioAppName = L10n.finchMediaVolume(L10n.currentLanguage)
                     if let outVol { self.playerVolume = outVol }
                 }
             }

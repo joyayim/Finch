@@ -47,8 +47,8 @@ public final class WidgetsAndShortcutsService {
     public var pomodoroMode: PomodoroPresetMode = .focus
     public var pomodoroModeLabel: String {
         switch pomodoroMode {
-        case .focus: L10n.nookFocus(L10n.currentLanguage)
-        case .rest: L10n.nookBreak(L10n.currentLanguage)
+        case .focus: L10n.finchFocus(L10n.currentLanguage)
+        case .rest: L10n.finchBreak(L10n.currentLanguage)
         }
     }
     public var isPomodoroRunning: Bool = false

@@ -51,11 +51,11 @@ struct FinchCoreTests {
         #expect(metrics.systemIslandSafeSize == CGSize(width: 144.0, height: 36.0))
     }
 
-    @Test("Nook Has No Duplicate Music Widget")
+    @Test("Finch Workspace Has No Duplicate Music Widget")
     func testNoDuplicateMusicWidget() {
-        #expect(NookWidgetID.allCases.allSatisfy { $0.rawValue != "music" })
-        #expect(NookWidgetID.allCases.contains(.calendar))
-        #expect(NookWidgetID.allCases.contains(.pomodoro))
+        #expect(FinchWidgetID.allCases.allSatisfy { $0.rawValue != "music" })
+        #expect(FinchWidgetID.allCases.contains(.calendar))
+        #expect(FinchWidgetID.allCases.contains(.pomodoro))
     }
 
     @Test("Island Material Renders Behind-Window VisualEffectView Without Foreground Blur Layer")
@@ -64,7 +64,7 @@ struct FinchCoreTests {
         let state = AppState(defaults: UserDefaults(suiteName: "com.finch.test.material")!, startServices: false)
         state.materialTheme = .liquidGlass
         state.expansionMode = .expanded
-        state.selectedTab = .nook
+        state.selectedTab = .finch
 
         let host = NSHostingView(rootView: DynamicIslandRootView(appState: state))
         host.frame = CGRect(origin: .zero, size: AppState.canvasSize)
@@ -125,7 +125,7 @@ struct FinchCoreTests {
 
         // Expanded mode MUST sit strictly BELOW the macOS 45pt Menu Bar (zero obstruction!)
         state.expansionMode = .expanded
-        state.selectedTab = .nook
+        state.selectedTab = .finch
         let expandedFrame = state.currentIslandCanvasFrame(in: AppState.canvasSize)
         #expect(expandedFrame.minY >= 45.0)
         // Entire top menu bar band (left labels, center native Dynamic Island, right status icons) passes through!
@@ -142,14 +142,14 @@ struct FinchCoreTests {
             #expect(host.hitTestTopDown(CGPoint(x: dock.minX - 60, y: dock.midY)) == false)
         }
 
-        // Adaptive tab width morphing: Nook > Lyrics > Mirror
-        let nookWidth = state.currentIslandSize().width
+        // Adaptive tab width morphing: Finch > Lyrics > Mirror
+        let finchWidth = state.currentIslandSize().width
         state.selectedTab = .lyrics
         state.lyricsImmersiveMode = true
         let lyricsWidth = state.currentIslandSize().width
         state.selectedTab = .mirror
         let mirrorWidth = state.currentIslandSize().width
-        #expect(nookWidth > lyricsWidth)
+        #expect(finchWidth > lyricsWidth)
         #expect(lyricsWidth > mirrorWidth)
     }
 
@@ -502,6 +502,8 @@ struct FinchCoreTests {
         state.appLanguage = .en
         #expect(callbackCount == 1)
         #expect(state.resolvedLanguage == .en)
+        #expect(IslandTab.finch.localizedTitle(in: .en) == "Finch")
+        #expect(SettingsTab.finch.toolbarTitle(in: .en) == "Finch")
         #expect(IslandTab.tray.localizedTitle(in: .en) == "Tray")
         #expect(SettingsTab.general.windowTitle(in: .en) == "General")
         #expect(state.widgets.pomodoroModeLabel == "Focus")
@@ -520,6 +522,7 @@ struct FinchCoreTests {
         state.appLanguage = .zhHans
         #expect(callbackCount == 4)
         #expect(SettingsTab.general.windowTitle(in: .zhHans) == "通用")
+        #expect(IslandTab.finch.localizedTitle(in: .zhHans) == "Finch")
         #expect(state.widgets.pomodoroModeLabel == "专注")
     }
 
@@ -644,7 +647,7 @@ struct FinchCoreTests {
 
         // 2. Wing-to-card bridge & card-to-dock gap keep hover alive without obstructing menu bar clicks
         state.expansionMode = .expanded
-        state.selectedTab = .nook
+        state.selectedTab = .finch
         let expandedFrame = state.currentIslandCanvasFrame(in: AppState.canvasSize)
         #expect(state.isCanvasPointInHoverKeepAliveZone(CGPoint(x: 450, y: 44)) == true)
         #expect(state.isCanvasPointInHoverKeepAliveZone(CGPoint(x: 400, y: expandedFrame.maxY + 5)) == true)
@@ -786,6 +789,121 @@ struct FinchCoreTests {
                 host.layoutSubtreeIfNeeded()
             }
         }
+
+        func containsBackdropLayer(in layer: CALayer?) -> Bool {
+            guard let layer else { return false }
+            let typeName = String(describing: type(of: layer))
+            if typeName.contains("CABackdropLayer") || typeName.contains("SDFLayer") {
+                return true
+            }
+            return (layer.sublayers ?? []).contains(where: { containsBackdropLayer(in: $0) })
+        }
+        #expect(containsBackdropLayer(in: host.layer) == false)
+    }
+
+    @Test("Mac-Style Customizable Floating Dock, Settings Action & Reordering")
+    @MainActor
+    func testCustomizableFloatingDockAndSettingsButton() {
+        let suiteName = "com.finch.test.dock.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults, startServices: false)
+        state.expansionMode = .expanded
+        state.selectedTab = .finch
+
+        // 1. Default Dock configuration
+        #expect(state.dockTabs == AppState.defaultDockTabs)
+        #expect(state.showMirrorInDock == true)
+        #expect(state.showSettingsInDock == true)
+        #expect(state.dockMagnificationEnabled == true)
+        #expect(state.dockScale == 1.0)
+        #expect(state.dockAutoHideEnabled == false)
+
+        // 2. Settings button right of Mirror opens Preferences and collapses island
+        var openedSettings = false
+        state.onOpenSettings = { openedSettings = true }
+        state.openSettingsFromDock(selecting: .liquid)
+        #expect(openedSettings == true)
+        #expect(state.selectedSettingsTab == .liquid)
+        #expect(state.expansionMode == .compact)
+
+        // 3. Reordering, toggling, cycle order & non-empty safeguard
+        state.expansionMode = .expanded
+        let initialDockWidth = state.floatingDockCanvasFrame(in: AppState.canvasSize)?.width ?? 0
+        state.toggleDockTab(.prompter)
+        state.toggleDockTab(.widgets)
+        #expect(!state.dockTabs.contains(.prompter))
+        #expect(!state.dockTabs.contains(.widgets))
+        let shrunkDock = state.floatingDockCanvasFrame(in: AppState.canvasSize)!
+        let mainCard = state.currentIslandCanvasFrame(in: AppState.canvasSize)
+        #expect(shrunkDock.width < initialDockWidth)
+        #expect(shrunkDock.minY == mainCard.maxY + 10.0)
+
+        state.moveDockTab(.lyrics, direction: -1)
+        #expect(state.dockTabs.first == .lyrics)
+        state.selectedTab = .lyrics
+        state.cycleTab(delta: 1)
+        #expect(state.selectedTab == .finch)
+
+        // Never allow removing the last remaining tab
+        while state.dockTabs.count > 1 {
+            state.toggleDockTab(state.dockTabs.last!)
+        }
+        let loneTab = state.dockTabs[0]
+        state.toggleDockTab(loneTab)
+        #expect(state.dockTabs == [loneTab])
+
+        // 4. Persistence & Reset
+        state.dockTabs = [.calendar, .lyrics, .agents]
+        state.showSettingsInDock = false
+        state.dockMagnificationEnabled = false
+        state.dockScale = 1.12
+        state.dockAutoHideEnabled = true
+
+        let reloaded = AppState(defaults: defaults, startServices: false)
+        #expect(reloaded.dockTabs == [.calendar, .lyrics, .agents])
+        #expect(reloaded.showSettingsInDock == false)
+        #expect(reloaded.dockMagnificationEnabled == false)
+        #expect(abs(reloaded.dockScale - 1.12) < 0.001)
+        #expect(reloaded.dockAutoHideEnabled == true)
+
+        reloaded.resetDockToDefault()
+        #expect(reloaded.dockTabs == AppState.defaultDockTabs)
+        #expect(reloaded.showMirrorInDock == true)
+        #expect(reloaded.showSettingsInDock == true)
+        #expect(reloaded.dockMagnificationEnabled == true)
+        #expect(reloaded.dockScale == 1.0)
+        #expect(reloaded.dockAutoHideEnabled == false)
+
+        // 5. Render Dock customization palette, hover magnification, and auto-hide with zero backdrop layers
+        reloaded.expansionMode = .expanded
+        reloaded.isCustomizingDock = true
+        reloaded.hoveredDockSlotIndex = 1
+        let paletteRect = reloaded.dockCustomizationCanvasFrame(in: AppState.canvasSize)
+        #expect(paletteRect != nil)
+        if let paletteRect {
+            #expect(reloaded.activeHitRects(in: AppState.canvasSize).contains(paletteRect))
+            #expect(reloaded.isCanvasPointInHoverKeepAliveZone(CGPoint(x: paletteRect.midX, y: paletteRect.midY)) == true)
+        }
+
+        let host = NSHostingView(rootView: DynamicIslandRootView(appState: reloaded))
+        host.frame = NSRect(origin: .zero, size: AppState.canvasSize)
+        let panel = NSPanel(
+            contentRect: NSRect(x: -2000, y: -2000, width: AppState.canvasSize.width, height: AppState.canvasSize.height),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentView = host
+        panel.displayIfNeeded()
+        host.layoutSubtreeIfNeeded()
+
+        reloaded.isCustomizingDock = false
+        reloaded.dockAutoHideEnabled = true
+        reloaded.isPointerHoveringDockZone = false
+        panel.displayIfNeeded()
+        host.layoutSubtreeIfNeeded()
 
         func containsBackdropLayer(in layer: CALayer?) -> Bool {
             guard let layer else { return false }

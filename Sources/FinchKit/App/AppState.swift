@@ -12,7 +12,7 @@ public enum ExpansionMode: String, CaseIterable, Sendable {
 }
 
 public enum IslandTab: String, CaseIterable, Identifiable, Sendable {
-    case nook = "Nook"
+    case finch = "Finch"
     case lyrics = "歌词"
     case calendar = "日历"
     case tray = "文件仓"
@@ -25,7 +25,7 @@ public enum IslandTab: String, CaseIterable, Identifiable, Sendable {
 
     public func localizedTitle(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .nook: L10n.tabNook(lang)
+        case .finch: L10n.tabFinch(lang)
         case .lyrics: L10n.tabLyrics(lang)
         case .calendar: L10n.tabCalendar(lang)
         case .tray: L10n.tabTray(lang)
@@ -38,7 +38,7 @@ public enum IslandTab: String, CaseIterable, Identifiable, Sendable {
 
     public var iconName: String {
         switch self {
-        case .nook: "sparkles.rectangle.stack"
+        case .finch: "sparkles.rectangle.stack"
         case .lyrics: "play.fill"
         case .calendar: "calendar"
         case .tray: "tray.full"
@@ -56,7 +56,7 @@ public enum IslandTab: String, CaseIterable, Identifiable, Sendable {
 
     public var isLeftOfCutout: Bool {
         switch self {
-        case .nook, .lyrics, .calendar, .tray: true
+        case .finch, .lyrics, .calendar, .tray: true
         case .prompter, .widgets, .agents, .mirror: false
         }
     }
@@ -151,7 +151,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     case liquid
     case gestures
     case liveActivities
-    case nook
+    case finch
     case tray
     case dropZone
     case aiAgents
@@ -166,7 +166,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
         case .liquid: "drop.fill"
         case .gestures: "rectangle.and.hand.point.up.left.fill"
         case .liveActivities: "clock.fill"
-        case .nook: "lamp.desk.fill"
+        case .finch: "lamp.desk.fill"
         case .tray: "rectangle.dashed"
         case .dropZone: "cursorarrow.and.square.on.square.dashed"
         case .aiAgents: "terminal.fill"
@@ -181,7 +181,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
         case .liquid: L10n.settingsTabLiquidShort(lang)
         case .gestures: L10n.settingsTabGesturesShort(lang)
         case .liveActivities: L10n.settingsTabLiveShort(lang)
-        case .nook: L10n.settingsTabNookShort(lang)
+        case .finch: L10n.settingsTabFinchShort(lang)
         case .tray: L10n.settingsTabTrayShort(lang)
         case .dropZone: L10n.settingsTabDropZoneShort(lang)
         case .aiAgents: L10n.settingsTabAgentsShort(lang)
@@ -196,7 +196,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
         case .liquid: L10n.settingsTabLiquidTitle(lang)
         case .gestures: L10n.settingsTabGesturesTitle(lang)
         case .liveActivities: L10n.settingsTabLiveTitle(lang)
-        case .nook: L10n.settingsTabNookTitle(lang)
+        case .finch: L10n.settingsTabFinchTitle(lang)
         case .tray: L10n.settingsTabTrayTitle(lang)
         case .dropZone: L10n.settingsTabDropZoneTitle(lang)
         case .aiAgents: L10n.settingsTabAgentsTitle(lang)
@@ -208,10 +208,10 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     public var preferredWindowHeight: CGFloat {
         switch self {
         case .general: 780
-        case .liquid: 560
+        case .liquid: 740
         case .gestures: 520
         case .liveActivities: 500
-        case .nook: 560
+        case .finch: 560
         case .tray: 480
         case .dropZone: 460
         case .aiAgents: 560
@@ -221,7 +221,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-public enum NookWidgetID: String, CaseIterable, Identifiable, Codable, Sendable {
+public enum FinchWidgetID: String, CaseIterable, Identifiable, Codable, Sendable {
     case calendar = "calendar"
     case pomodoro = "pomodoro"
     case todos = "todos"
@@ -305,13 +305,14 @@ public struct IslandToast: Equatable, Identifiable, Sendable {
 @Observable
 public final class AppState {
     public static let canvasSize = CGSize(width: 800, height: 520)
+    public static let defaultDockTabs: [IslandTab] = [.finch, .lyrics, .calendar, .tray, .prompter, .widgets, .agents]
 
     // Display & hardware calibration
     public var metrics: ScreenIslandMetrics = .fallbackM5Pro14
 
     // Expansion & navigation state
     public var expansionMode: ExpansionMode = .compact
-    public var selectedTab: IslandTab = .nook
+    public var selectedTab: IslandTab = .finch
     public var isPinnedByTouchOrClick: Bool = false
     public var isLockedOpen: Bool = false
     public var lastInteractionWasDirectTouch: Bool = false
@@ -335,6 +336,12 @@ public final class AppState {
     public var selectedSettingsTab: SettingsTab = .general
     public var showResetSettingsAlert: Bool = false
     public var hoveredSettingsTab: SettingsTab? = nil
+    public var isCustomizingDock: Bool = false
+    public var hoveredDockSlotIndex: Int? = nil
+    public var isPointerHoveringDockZone: Bool = false
+    public var draggingDockTab: IslandTab? = nil
+    public var draggingDockAnchorX: CGFloat = 0.0
+    public var draggingDockVisualOffsetX: CGFloat = 0.0
 
     // Persisted preferences
     public var appLanguage: AppLanguage {
@@ -433,6 +440,43 @@ public final class AppState {
     public var showMirrorInDock: Bool {
         didSet { defaults.set(showMirrorInDock, forKey: Keys.showMirrorInDock) }
     }
+    public var showSettingsInDock: Bool {
+        didSet { defaults.set(showSettingsInDock, forKey: Keys.showSettingsInDock) }
+    }
+    public var dockMagnificationEnabled: Bool {
+        didSet { defaults.set(dockMagnificationEnabled, forKey: Keys.dockMagnificationEnabled) }
+    }
+    public var dockScale: CGFloat {
+        didSet {
+            let clamped = min(1.18, max(0.85, dockScale))
+            if clamped != dockScale {
+                dockScale = clamped
+                return
+            }
+            defaults.set(Double(dockScale), forKey: Keys.dockScale)
+        }
+    }
+    public var dockAutoHideEnabled: Bool {
+        didSet { defaults.set(dockAutoHideEnabled, forKey: Keys.dockAutoHideEnabled) }
+    }
+    public var dockTabs: [IslandTab] {
+        didSet {
+            var unique: [IslandTab] = []
+            for tab in dockTabs where !unique.contains(tab) {
+                unique.append(tab)
+            }
+            if unique.isEmpty {
+                unique = [Self.defaultDockTabs[0]]
+            }
+            if unique != dockTabs {
+                dockTabs = unique
+                return
+            }
+            if let data = try? JSONEncoder().encode(unique.map(\.rawValue)) {
+                defaults.set(data, forKey: Keys.dockTabs)
+            }
+        }
+    }
     public var meetingAlertLeadMinutes: Int {
         didSet {
             let clamped = min(120, max(15, meetingAlertLeadMinutes))
@@ -488,7 +532,7 @@ public final class AppState {
     public var demoModeEnabled: Bool {
         didSet { defaults.set(demoModeEnabled, forKey: Keys.demoModeEnabled) }
     }
-    public var enabledWidgets: [NookWidgetID] {
+    public var enabledWidgets: [FinchWidgetID] {
         didSet {
             if let data = try? JSONEncoder().encode(enabledWidgets) {
                 defaults.set(data, forKey: Keys.enabledWidgets)
@@ -535,6 +579,11 @@ public final class AppState {
         static let swipeUpToCollapseEnabled = "finch.swipeUpToCollapseEnabled"
         static let horizontalSwipeTabsEnabled = "finch.horizontalSwipeTabsEnabled"
         static let showMirrorInDock = "finch.showMirrorInDock"
+        static let showSettingsInDock = "finch.showSettingsInDock"
+        static let dockMagnificationEnabled = "finch.dockMagnificationEnabled"
+        static let dockScale = "finch.dockScale"
+        static let dockAutoHideEnabled = "finch.dockAutoHideEnabled"
+        static let dockTabs = "finch.dockTabs"
         static let meetingAlertLeadMinutes = "finch.meetingAlertLeadMinutes"
         static let clipboardMonitoringEnabled = "finch.clipboardMonitoringEnabled"
         static let dragToTopOpensTray = "finch.dragToTopOpensTray"
@@ -605,6 +654,28 @@ public final class AppState {
         self.showMirrorInDock = defaults.object(forKey: Keys.showMirrorInDock) != nil
             ? defaults.bool(forKey: Keys.showMirrorInDock)
             : true
+        self.showSettingsInDock = defaults.object(forKey: Keys.showSettingsInDock) != nil
+            ? defaults.bool(forKey: Keys.showSettingsInDock)
+            : true
+        self.dockMagnificationEnabled = defaults.object(forKey: Keys.dockMagnificationEnabled) != nil
+            ? defaults.bool(forKey: Keys.dockMagnificationEnabled)
+            : true
+        self.dockScale = defaults.object(forKey: Keys.dockScale) != nil
+            ? min(1.18, max(0.85, CGFloat(defaults.double(forKey: Keys.dockScale))))
+            : 1.0
+        self.dockAutoHideEnabled = defaults.object(forKey: Keys.dockAutoHideEnabled) != nil
+            ? defaults.bool(forKey: Keys.dockAutoHideEnabled)
+            : false
+        if let data = defaults.data(forKey: Keys.dockTabs),
+           let raw = try? JSONDecoder().decode([String].self, from: data) {
+            var unique: [IslandTab] = []
+            for tab in raw.compactMap(IslandTab.init(rawValue:)) where !unique.contains(tab) {
+                unique.append(tab)
+            }
+            self.dockTabs = unique.isEmpty ? Self.defaultDockTabs : unique
+        } else {
+            self.dockTabs = Self.defaultDockTabs
+        }
         self.meetingAlertLeadMinutes = defaults.object(forKey: Keys.meetingAlertLeadMinutes) != nil
             ? min(120, max(15, defaults.integer(forKey: Keys.meetingAlertLeadMinutes)))
             : 60
@@ -655,7 +726,7 @@ public final class AppState {
 
         if let data = defaults.data(forKey: Keys.enabledWidgets),
            let raw = try? JSONDecoder().decode([String].self, from: data) {
-            let filtered = raw.compactMap(NookWidgetID.init(rawValue:))
+            let filtered = raw.compactMap(FinchWidgetID.init(rawValue:))
             self.enabledWidgets = filtered.isEmpty ? [.calendar, .pomodoro, .todos, .notes, .shortcuts] : filtered
         } else {
             self.enabledWidgets = [.calendar, .pomodoro, .todos, .notes, .shortcuts]
@@ -725,6 +796,12 @@ public final class AppState {
         swipeUpToCollapseEnabled = true
         horizontalSwipeTabsEnabled = true
         showMirrorInDock = true
+        showSettingsInDock = true
+        dockMagnificationEnabled = true
+        dockScale = 1.0
+        dockAutoHideEnabled = false
+        dockTabs = Self.defaultDockTabs
+        isCustomizingDock = false
         meetingAlertLeadMinutes = 60
         clipboardMonitoringEnabled = true
         dragToTopOpensTray = true
@@ -996,7 +1073,7 @@ public final class AppState {
             if !aiAgents.pendingApprovals.isEmpty || !aiAgents.activeSessions.isEmpty {
                 return .agents
             } else if widgets.isPomodoroRunning {
-                return .nook
+                return .finch
             } else {
                 return selectedTab
             }
@@ -1086,17 +1163,17 @@ public final class AppState {
             } else if !calendar.hasFullAccess {
                 expand(to: .calendar, pinned: true)
             } else {
-                expand(to: .nook, pinned: true)
+                expand(to: .finch, pinned: true)
             }
         case .right:
             if !aiAgents.pendingApprovals.isEmpty || !aiAgents.activeSessions.isEmpty {
                 expand(to: .agents, pinned: true)
             } else if widgets.isPomodoroRunning {
-                expand(to: .nook, pinned: true)
+                expand(to: .finch, pinned: true)
             } else if compactStyle != .mergedWings, let meeting = calendar.nextMeeting, meeting.minutesUntil <= meetingAlertLeadMinutes {
                 expand(to: .calendar, pinned: true)
             } else {
-                expand(to: .nook, pinned: true)
+                expand(to: .finch, pinned: true)
             }
         }
     }
@@ -1112,7 +1189,7 @@ public final class AppState {
         case .fileTray:
             expand(to: .tray, pinned: true)
         case .pomodoro, .toast:
-            expand(to: .nook, pinned: true)
+            expand(to: .finch, pinned: true)
         }
     }
 
@@ -1125,6 +1202,11 @@ public final class AppState {
         isPointerHoveringPullSensor = false
         hoverParallaxOffset = .zero
         showWidgetEditor = false
+        isCustomizingDock = false
+        hoveredDockSlotIndex = nil
+        isPointerHoveringDockZone = false
+        draggingDockTab = nil
+        draggingDockVisualOffsetX = 0
         dragStretchOffset = .zero
         withAnimation(.spring(response: 0.34, dampingFraction: 0.84, blendDuration: 0.12)) {
             expansionMode = .compact
@@ -1149,9 +1231,79 @@ public final class AppState {
         updateCameraLifecycle()
     }
 
+    public var orderedCustomizeDockTabs: [IslandTab] {
+        dockTabs + IslandTab.allCases.filter { !dockTabs.contains($0) }
+    }
+
+    public var effectiveNavigableTabs: [IslandTab] {
+        var tabs = dockTabs
+        if showMirrorInDock && !tabs.contains(.mirror) {
+            tabs.append(.mirror)
+        }
+        return tabs
+    }
+
+    public func toggleDockTab(_ tab: IslandTab) {
+        if let idx = dockTabs.firstIndex(of: tab) {
+            guard dockTabs.count > 1 else { return }
+            dockTabs.remove(at: idx)
+            if selectedTab == tab && !(tab == .mirror && showMirrorInDock) {
+                selectedTab = dockTabs[0]
+                updateCameraLifecycle()
+            }
+        } else {
+            dockTabs.append(tab)
+        }
+        triggerHaptic(.alignment)
+    }
+
+    public func moveDockTab(_ tab: IslandTab, direction: Int) {
+        guard let idx = dockTabs.firstIndex(of: tab) else { return }
+        let target = idx + direction
+        guard target >= 0 && target < dockTabs.count else { return }
+        dockTabs.swapAt(idx, target)
+        triggerHaptic(.alignment)
+    }
+
+    public func moveDockTab(from sourceIndex: Int, to targetIndex: Int) {
+        guard dockTabs.indices.contains(sourceIndex) else { return }
+        let clampedTarget = min(max(0, targetIndex), dockTabs.count - 1)
+        guard sourceIndex != clampedTarget else { return }
+        let tab = dockTabs.remove(at: sourceIndex)
+        dockTabs.insert(tab, at: clampedTarget)
+        triggerHaptic(.alignment)
+    }
+
+    public func resetDockToDefault() {
+        dockTabs = Self.defaultDockTabs
+        showMirrorInDock = true
+        showSettingsInDock = true
+        dockMagnificationEnabled = true
+        dockScale = 1.0
+        dockAutoHideEnabled = false
+        if !effectiveNavigableTabs.contains(selectedTab) {
+            selectedTab = .finch
+            updateCameraLifecycle()
+        }
+        triggerHaptic(.generic)
+    }
+
+    public func openSettingsFromDock(selecting tab: SettingsTab? = nil) {
+        if let tab {
+            selectedSettingsTab = tab
+        }
+        triggerHaptic(.generic)
+        collapse(clearPin: true)
+        onOpenSettings?()
+    }
+
     public func cycleTab(delta: Int) {
-        let tabs = IslandTab.allCases
-        guard let idx = tabs.firstIndex(of: selectedTab) else { return }
+        let tabs = effectiveNavigableTabs
+        guard !tabs.isEmpty else { return }
+        guard let idx = tabs.firstIndex(of: selectedTab) else {
+            selectTab(tabs[0])
+            return
+        }
         let nextIdx = (idx + delta + tabs.count) % tabs.count
         selectTab(tabs[nextIdx])
     }
@@ -1196,7 +1348,7 @@ public final class AppState {
         }
     }
 
-    public func toggleWidget(_ widget: NookWidgetID) {
+    public func toggleWidget(_ widget: FinchWidgetID) {
         if let idx = enabledWidgets.firstIndex(of: widget) {
             if enabledWidgets.count > 1 {
                 enabledWidgets.remove(at: idx)
@@ -1206,7 +1358,7 @@ public final class AppState {
         }
     }
 
-    public func moveWidget(_ widget: NookWidgetID, direction: Int) {
+    public func moveWidget(_ widget: FinchWidgetID, direction: Int) {
         guard let idx = enabledWidgets.firstIndex(of: widget) else { return }
         let target = idx + direction
         guard target >= 0 && target < enabledWidgets.count else { return }
@@ -1270,6 +1422,11 @@ public final class AppState {
 
         if let dock = floatingDockCanvasFrame(in: canvasSize),
            dock.insetBy(dx: -14, dy: -14).contains(topDownPoint) {
+            return true
+        }
+
+        if let palette = dockCustomizationCanvasFrame(in: canvasSize),
+           palette.insetBy(dx: -16, dy: -14).contains(topDownPoint) {
             return true
         }
 
@@ -1357,7 +1514,7 @@ public final class AppState {
             return CGSize(width: 484, height: 112)
         case .expanded:
             switch selectedTab {
-            case .nook:
+            case .finch:
                 return CGSize(width: 736, height: 208)
             case .lyrics:
                 return lyricsImmersiveMode ? CGSize(width: 568, height: 206) : CGSize(width: 632, height: 214)
@@ -1397,16 +1554,57 @@ public final class AppState {
         )
     }
 
+    public func computedFloatingDockSize() -> CGSize {
+        if dockAutoHideEnabled && !isPointerHoveringDockZone && !isCustomizingDock {
+            return CGSize(width: 140.0, height: 22.0)
+        }
+        let scale = dockScale
+        let lang = resolvedLanguage
+        var tabsWidth: CGFloat = 0.0
+        for tab in dockTabs {
+            if tab == selectedTab {
+                let titleLen = CGFloat(tab.localizedTitle(in: lang).count)
+                tabsWidth += min(116.0, max(68.0, 38.0 + titleLen * 9.0)) * scale
+            } else {
+                tabsWidth += 30.0 * scale
+            }
+        }
+        tabsWidth += CGFloat(max(0, dockTabs.count - 1)) * 4.0 * scale
+
+        let dividerWidth = 17.0 * scale
+        let mirrorVisible = showMirrorInDock && !dockTabs.contains(.mirror)
+        let rightCount = 1 + (mirrorVisible ? 1 : 0) + (showSettingsInDock ? 1 : 0)
+        let rightWidth = CGFloat(rightCount) * 30.0 * scale + CGFloat(max(0, rightCount - 1)) * 4.0 * scale
+
+        let outerPadding = 20.0 * scale
+        let rawWidth = tabsWidth + dividerWidth + rightWidth + outerPadding + 14.0
+        let width = min(740.0, max(180.0, rawWidth))
+        return CGSize(width: width, height: 42.0 * scale)
+    }
+
     public func floatingDockCanvasFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect? {
         guard expansionMode == .expanded else { return nil }
         let main = currentIslandCanvasFrame(in: canvasSize)
-        let dockWidth: CGFloat = 436.0
-        let dockHeight: CGFloat = 42.0
+        let size = computedFloatingDockSize()
         return CGRect(
-            x: (canvasSize.width - dockWidth) / 2.0,
+            x: (canvasSize.width - size.width) / 2.0,
             y: main.maxY + 10.0,
-            width: dockWidth,
-            height: dockHeight
+            width: size.width,
+            height: size.height
+        )
+    }
+
+    public func dockCustomizationCanvasFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect? {
+        guard expansionMode == .expanded, isCustomizingDock, let dock = floatingDockCanvasFrame(in: canvasSize) else {
+            return nil
+        }
+        let width: CGFloat = 520.0
+        let height: CGFloat = 104.0
+        return CGRect(
+            x: (canvasSize.width - width) / 2.0,
+            y: dock.maxY + 8.0,
+            width: width,
+            height: height
         )
     }
 
@@ -1458,6 +1656,9 @@ public final class AppState {
             var rects = [currentIslandCanvasFrame(in: canvasSize)]
             if let dock = floatingDockCanvasFrame(in: canvasSize) {
                 rects.append(dock)
+            }
+            if let palette = dockCustomizationCanvasFrame(in: canvasSize) {
+                rects.append(palette)
             }
             return rects
         }

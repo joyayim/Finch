@@ -174,7 +174,7 @@ public enum L10n {
 
     // MARK: - Island Tabs
 
-    public static let tabNook = LocalizedText("Nook", "Nook", "Nook", "Nook")
+    public static let tabFinch = LocalizedText("Finch", "Finch", "Finch", "Finch")
     public static let tabLyrics = LocalizedText("歌词", "歌詞", "Lyrics", "歌詞")
     public static let tabCalendar = LocalizedText("日历", "行事曆", "Calendar", "カレンダー")
     public static let tabTray = LocalizedText("文件仓", "抽屜", "Tray", "トレイ")
@@ -191,8 +191,8 @@ public enum L10n {
     public static let themeProledBlack = LocalizedText("原生纯黑", "原生純黑", "Native Black", "ピュアブラック")
 
     public static let themeLiquidGlassDesc = LocalizedText(
-        "上方深邃纯黑，底部液态玻璃折射壁纸（NotchNook Pro 风格）",
-        "上方深邃純黑，底部液態玻璃折射桌布（NotchNook Pro 風格）",
+        "上方深邃纯黑，底部液态玻璃折射壁纸",
+        "上方深邃純黑，底部液態玻璃折射桌布",
         "Deep black top fading into translucent Liquid Glass along the bottom edge.",
         "上部は深いブラック、下部は壁紙を透過するリキッドガラス質感。"
     )
@@ -247,7 +247,7 @@ public enum L10n {
     public static let mediaSourceSpotify = LocalizedText("Spotify", "Spotify", "Spotify", "Spotify")
     public static let mediaSourceAppleMusic = LocalizedText("Apple Music", "Apple Music", "Apple Music", "Apple Music")
 
-    // MARK: - Nook Widget Titles
+    // MARK: - Finch Widget Titles
 
     public static let widgetCalendar = LocalizedText("日历与会议", "行事曆與會議", "Calendar & Meetings", "カレンダーと会議")
     public static let widgetPomodoro = LocalizedText("番茄钟专注", "番茄鐘專注", "Pomodoro Focus", "ポモドーロ")
@@ -261,7 +261,7 @@ public enum L10n {
     public static let settingsTabLiquidShort = LocalizedText("Liquid", "Liquid", "Liquid", "Liquid")
     public static let settingsTabGesturesShort = LocalizedText("手势", "手勢", "Gestures", "ジェスチャ")
     public static let settingsTabLiveShort = LocalizedText("实时动态", "即時動態", "Live", "ライブ")
-    public static let settingsTabNookShort = LocalizedText("Nook", "Nook", "Nook", "Nook")
+    public static let settingsTabFinchShort = LocalizedText("Finch", "Finch", "Finch", "Finch")
     public static let settingsTabTrayShort = LocalizedText("文件仓", "抽屜", "Tray", "トレイ")
     public static let settingsTabDropZoneShort = LocalizedText("拖放区", "拖放區", "Drop Zone", "ドロップ")
     public static let settingsTabAgentsShort = LocalizedText("AI 代理", "AI 代理", "Agents", "AI")
@@ -272,7 +272,7 @@ public enum L10n {
     public static let settingsTabLiquidTitle = LocalizedText("Liquid 外观与形态", "Liquid 外觀與形態", "Liquid Appearance", "Liquid 外観")
     public static let settingsTabGesturesTitle = LocalizedText("手势与触控", "手勢與觸控", "Gestures & Touch", "ジェスチャとタッチ")
     public static let settingsTabLiveTitle = LocalizedText("实时动态", "即時動態", "Live Activities", "ライブアクティビティ")
-    public static let settingsTabNookTitle = LocalizedText("Nook 工作台", "Nook 工作台", "Nook Workspace", "Nook ワークスペース")
+    public static let settingsTabFinchTitle = LocalizedText("Finch 工作台", "Finch 工作台", "Finch Workspace", "Finch ワークスペース")
     public static let settingsTabTrayTitle = LocalizedText("文件仓与剪贴板", "抽屜與剪貼簿", "Tray & Clipboard", "トレイとクリップボード")
     public static let settingsTabDropZoneTitle = LocalizedText("拖放区", "拖放區", "Drop Zone", "ドロップゾーン")
     public static let settingsTabAgentsTitle = LocalizedText("AI 代理桥接", "AI 代理橋接", "AI Agent Bridge", "AI エージェント連携")
@@ -366,6 +366,27 @@ public enum L10n {
     public static let settingsCompactStyleLabel = LocalizedText("收起态形态", "收合態形態", "Compact style", "コンパクト形態")
     public static let settingsFloatingDock = LocalizedText("底部导航栏", "底部導覽列", "Floating dock", "フローティングドック")
     public static let settingsShowMirrorInDock = LocalizedText("在底部导航栏显示镜子快捷按钮", "在底部導覽列顯示鏡子快捷按鈕", "Show Mirror button in dock", "ドックにミラーボタンを表示")
+    public static let settingsShowSettingsInDock = LocalizedText("在底部导航栏显示设置快捷按钮", "在底部導覽列顯示設定快捷按鈕", "Show Settings button in dock", "ドックに設定ボタンを表示")
+    public static let settingsDockMagnification = LocalizedText("鼠标悬停放大效果 (Mac Dock 风格)", "滑鼠懸停放大效果 (Mac Dock 風格)", "Magnification on pointer hover", "ポインターホバー時に拡大 (Mac Dock 風)")
+    public static let settingsDockSize = LocalizedText("底部栏大小：", "底部列大小：", "Dock size:", "ドックのサイズ：")
+    public static let settingsDockAutoHide = LocalizedText("自动隐藏和显示底部导航栏", "自動隱藏與顯示底部導覽列", "Automatically hide and show dock", "ドックを自動的に非表示")
+    public static let settingsDockItemsOrder = LocalizedText("底部栏项目与顺序", "底部列項目與順序", "Dock items & order", "ドック項目と並び順")
+    public static let dockSettingsTooltip = LocalizedText("设置", "設定", "Settings", "設定")
+    public static let dockOpenItem = LocalizedText("打开", "開啟", "Open", "開く")
+    public static let dockRemoveFromDock = LocalizedText("从底部栏移除", "從底部列移除", "Remove from Dock", "ドックから削除")
+    public static let dockHideMirror = LocalizedText("隐藏镜子快捷按钮", "隱藏鏡子快捷按鈕", "Hide Mirror Button", "ミラーボタンを非表示")
+    public static let dockHideSettings = LocalizedText("隐藏设置快捷按钮", "隱藏設定快捷按鈕", "Hide Settings Button", "設定ボタンを非表示")
+    public static let dockCustomizeMenu = LocalizedText("自定义底部导航栏…", "自訂底部導覽列…", "Customize Dock…", "ドックをカスタマイズ…")
+    public static let dockFinishCustomize = LocalizedText("完成", "完成", "Done", "完了")
+    public static let dockResetDefault = LocalizedText("恢复默认底部栏", "恢復預設底部列", "Reset Dock to Default", "標準のドックに戻す")
+    public static let dockPreferencesMenu = LocalizedText("底部导航栏偏好设置…", "底部導覽列偏好設定…", "Dock Preferences…", "ドック環境設定…")
+    public static let dockCustomizeTitle = LocalizedText("自定义底部导航栏", "自訂底部導覽列", "Customize Floating Dock", "ドックをカスタマイズ")
+    public static let dockCustomizeHint = LocalizedText(
+        "点击图标添加或移除，在底部栏左右拖动图标可自由排序",
+        "點擊圖示加入或移除，在底部列左右拖動圖示可自由排序",
+        "Click items to add or remove, and drag icons on the Dock to reorder",
+        "クリックで追加・削除、ドック上のドラッグで並び替え"
+    )
     public static let settingsDynamicWingShrink = LocalizedText(
         "配合原生灵动岛动态缩放左右双翼",
         "配合原生靈動島動態縮放左右雙翼",
@@ -422,7 +443,7 @@ public enum L10n {
     public static let settingsTestMeeting = LocalizedText("模拟会议提醒", "模擬會議提醒", "Simulate Meeting", "会議通知をテスト")
     public static let settingsTestFile = LocalizedText("模拟文件收纳", "模擬檔案收納", "Simulate File Drop", "ファイル通知をテスト")
 
-    // MARK: - Settings: Nook Tab
+    // MARK: - Settings: Finch Tab
 
     public static let settingsEnabledWidgets = LocalizedText("工作台模块", "工作台模組", "Enabled modules", "表示モジュール")
     public static let settingsPrompter = LocalizedText("提词器", "提詞機", "Prompter", "プロンプター")
@@ -476,7 +497,7 @@ public enum L10n {
     public static let permCalendar = LocalizedText("日历", "行事曆", "Calendar", "カレンダー")
     public static let permCalendarDesc = LocalizedText("读取即将开始的会议并提供一键入会按钮", "讀取即將開始的會議並提供一鍵入會按鈕", "Read upcoming meetings and offer one-click join links.", "次の会議を読み取り、ワンクリック参加ボタンを表示します。")
     public static let permReminders = LocalizedText("提醒事项", "提醒事項", "Reminders", "リマインダー")
-    public static let permRemindersDesc = LocalizedText("在 Nook 小组件中一键同步未完成待办", "在 Nook 小工具中一鍵同步未完成待辦", "Sync incomplete reminders into the quick to-do list.", "未完了のリマインダーを ToDo リストに同期します。")
+    public static let permRemindersDesc = LocalizedText("在 Finch 小组件中一键同步未完成待办", "在 Finch 小工具中一鍵同步未完成待辦", "Sync incomplete reminders into the quick to-do list.", "未完了のリマインダーを ToDo リストに同期します。")
     public static let permCamera = LocalizedText("摄像头", "攝影機", "Camera", "カメラ")
     public static let permCameraDesc = LocalizedText("仅在停留在「镜子」页时启用前置镜头镜像", "僅在停留在「鏡子」頁時啟用前鏡頭鏡像", "Used only while the Mirror tab is open; stops immediately on exit.", "ミラータブ表示中のみ起動し、離れると即座に停止します。")
     public static let permMicrophone = LocalizedText("麦克风", "麥克風", "Microphone", "マイク")
@@ -515,7 +536,7 @@ public enum L10n {
     public static let compactInProgress = LocalizedText("进行中", "進行中", "Live", "開催中")
     public static let compactPendingApproval = LocalizedText("待审批", "待審批", "Approve", "承認待ち")
     public static let compactConnectCalendar = LocalizedText("连接日历", "連結行事曆", "Calendar", "カレンダー")
-    public static let compactWorkspace = LocalizedText("工作台", "工作台", "Nook", "ワーク")
+    public static let compactWorkspace = LocalizedText("Finch", "Finch", "Finch", "Finch")
     public static let compactDropTitle = LocalizedText("松手收纳至 Finch 文件仓", "鬆手收納至 Finch 抽屜", "Drop to Add to Finch Tray", "ドロップして Finch トレイに保存")
     public static let compactDropSubtitle = LocalizedText(
         "支持 AirDrop 速传、格式转换为 PDF/JPG/PNG、以及文本片段暂存",
@@ -533,7 +554,7 @@ public enum L10n {
     public static let peekOpenTray = LocalizedText("打开文件仓", "開啟抽屜", "Open Tray", "トレイを開く")
     public static let peekJoinMeeting = LocalizedText("加入会议", "加入會議", "Join", "参加")
     public static let peekExpandCalendar = LocalizedText("展开日程", "展開日程", "Open Calendar", "カレンダーを開く")
-    public static let peekExpandNook = LocalizedText("展开工作台", "展開工作台", "Open Nook", "Nook を開く")
+    public static let peekExpandFinch = LocalizedText("展开 Finch 工作台", "展開 Finch 工作台", "Open Finch", "Finch を開く")
     public static let peekPause = LocalizedText("暂停", "暫停", "Pause", "一時停止")
     public static let peekResume = LocalizedText("继续", "繼續", "Resume", "再開")
     public static let peekWaitingAgent = LocalizedText("等待 Claude Code / Codex 会话接入", "等待 Claude Code / Codex 會話接入", "Waiting for Claude Code / Codex sessions", "Claude Code / Codex の接続待ち")
@@ -547,18 +568,18 @@ public enum L10n {
     public static let peekTimerRunning = LocalizedText("计时进行中", "計時進行中", "Running", "実行中")
     public static let peekTimerPaused = LocalizedText("已暂停", "已暫停", "Paused", "一時停止中")
 
-    // MARK: - Nook Workspace
+    // MARK: - Finch Workspace
 
-    public static let nookFocus = LocalizedText("专注", "專注", "Focus", "集中")
-    public static let nookBreak = LocalizedText("休息", "休息", "Break", "休憩")
-    public static let nookStartFocus = LocalizedText("开始专注", "開始專注", "Start Focus", "集中を開始")
-    public static let nookPauseTimer = LocalizedText("暂停计时", "暫停計時", "Pause Timer", "一時停止")
-    public static let nookSystemVolume = LocalizedText("系统音量", "系統音量", "System", "システム")
-    public static let nookMediaVolume = LocalizedText("媒体音量", "媒體音量", "Media", "メディア")
-    public static let nookAlertVolume = LocalizedText("提示音量", "提示音量", "Alert", "通知音")
-    public static let nookMemory = LocalizedText("内存", "記憶體", "Memory", "メモリ")
-    public static let nookJoinShort = LocalizedText("入会", "入會", "Join", "参加")
-    public static let nookNoMeetingsToday = LocalizedText("今日暂无会议", "今日暫無會議", "No meetings today", "本日の予定なし")
+    public static let finchFocus = LocalizedText("专注", "專注", "Focus", "集中")
+    public static let finchBreak = LocalizedText("休息", "休息", "Break", "休憩")
+    public static let finchStartFocus = LocalizedText("开始专注", "開始專注", "Start Focus", "集中を開始")
+    public static let finchPauseTimer = LocalizedText("暂停计时", "暫停計時", "Pause Timer", "一時停止")
+    public static let finchSystemVolume = LocalizedText("系统音量", "系統音量", "System", "システム")
+    public static let finchMediaVolume = LocalizedText("媒体音量", "媒體音量", "Media", "メディア")
+    public static let finchAlertVolume = LocalizedText("提示音量", "提示音量", "Alert", "通知音")
+    public static let finchMemory = LocalizedText("内存", "記憶體", "Memory", "メモリ")
+    public static let finchJoinShort = LocalizedText("入会", "入會", "Join", "参加")
+    public static let finchNoMeetingsToday = LocalizedText("今日暂无会议", "今日暫無會議", "No meetings today", "本日の予定なし")
 
     // MARK: - Lyrics Studio
 
@@ -1087,7 +1108,7 @@ public enum L10n {
         ("menuHoverPreview", menuHoverPreview),
         ("menuSettings", menuSettings),
         ("menuQuit", menuQuit),
-        ("tabNook", tabNook),
+        ("tabFinch", tabFinch),
         ("tabLyrics", tabLyrics),
         ("tabCalendar", tabCalendar),
         ("tabTray", tabTray),
@@ -1123,7 +1144,7 @@ public enum L10n {
         ("settingsTabLiquidShort", settingsTabLiquidShort),
         ("settingsTabGesturesShort", settingsTabGesturesShort),
         ("settingsTabLiveShort", settingsTabLiveShort),
-        ("settingsTabNookShort", settingsTabNookShort),
+        ("settingsTabFinchShort", settingsTabFinchShort),
         ("settingsTabTrayShort", settingsTabTrayShort),
         ("settingsTabDropZoneShort", settingsTabDropZoneShort),
         ("settingsTabAgentsShort", settingsTabAgentsShort),
@@ -1133,7 +1154,7 @@ public enum L10n {
         ("settingsTabLiquidTitle", settingsTabLiquidTitle),
         ("settingsTabGesturesTitle", settingsTabGesturesTitle),
         ("settingsTabLiveTitle", settingsTabLiveTitle),
-        ("settingsTabNookTitle", settingsTabNookTitle),
+        ("settingsTabFinchTitle", settingsTabFinchTitle),
         ("settingsTabTrayTitle", settingsTabTrayTitle),
         ("settingsTabDropZoneTitle", settingsTabDropZoneTitle),
         ("settingsTabAgentsTitle", settingsTabAgentsTitle),
@@ -1176,6 +1197,22 @@ public enum L10n {
         ("settingsCompactStyleLabel", settingsCompactStyleLabel),
         ("settingsFloatingDock", settingsFloatingDock),
         ("settingsShowMirrorInDock", settingsShowMirrorInDock),
+        ("settingsShowSettingsInDock", settingsShowSettingsInDock),
+        ("settingsDockMagnification", settingsDockMagnification),
+        ("settingsDockSize", settingsDockSize),
+        ("settingsDockAutoHide", settingsDockAutoHide),
+        ("settingsDockItemsOrder", settingsDockItemsOrder),
+        ("dockSettingsTooltip", dockSettingsTooltip),
+        ("dockOpenItem", dockOpenItem),
+        ("dockRemoveFromDock", dockRemoveFromDock),
+        ("dockHideMirror", dockHideMirror),
+        ("dockHideSettings", dockHideSettings),
+        ("dockCustomizeMenu", dockCustomizeMenu),
+        ("dockFinishCustomize", dockFinishCustomize),
+        ("dockResetDefault", dockResetDefault),
+        ("dockPreferencesMenu", dockPreferencesMenu),
+        ("dockCustomizeTitle", dockCustomizeTitle),
+        ("dockCustomizeHint", dockCustomizeHint),
         ("settingsDynamicWingShrink", settingsDynamicWingShrink),
         ("settingsDynamicWingShrinkCaption", settingsDynamicWingShrinkCaption),
         ("settingsSampleTrack", settingsSampleTrack),
@@ -1268,7 +1305,7 @@ public enum L10n {
         ("peekOpenTray", peekOpenTray),
         ("peekJoinMeeting", peekJoinMeeting),
         ("peekExpandCalendar", peekExpandCalendar),
-        ("peekExpandNook", peekExpandNook),
+        ("peekExpandFinch", peekExpandFinch),
         ("peekPause", peekPause),
         ("peekResume", peekResume),
         ("peekWaitingAgent", peekWaitingAgent),
@@ -1276,16 +1313,16 @@ public enum L10n {
         ("peekTrayEmptySubtitle", peekTrayEmptySubtitle),
         ("peekTimerRunning", peekTimerRunning),
         ("peekTimerPaused", peekTimerPaused),
-        ("nookFocus", nookFocus),
-        ("nookBreak", nookBreak),
-        ("nookStartFocus", nookStartFocus),
-        ("nookPauseTimer", nookPauseTimer),
-        ("nookSystemVolume", nookSystemVolume),
-        ("nookMediaVolume", nookMediaVolume),
-        ("nookAlertVolume", nookAlertVolume),
-        ("nookMemory", nookMemory),
-        ("nookJoinShort", nookJoinShort),
-        ("nookNoMeetingsToday", nookNoMeetingsToday),
+        ("finchFocus", finchFocus),
+        ("finchBreak", finchBreak),
+        ("finchStartFocus", finchStartFocus),
+        ("finchPauseTimer", finchPauseTimer),
+        ("finchSystemVolume", finchSystemVolume),
+        ("finchMediaVolume", finchMediaVolume),
+        ("finchAlertVolume", finchAlertVolume),
+        ("finchMemory", finchMemory),
+        ("finchJoinShort", finchJoinShort),
+        ("finchNoMeetingsToday", finchNoMeetingsToday),
         ("lyricsEmptyTitle", lyricsEmptyTitle),
         ("lyricsEmptySubtitle", lyricsEmptySubtitle),
         ("lyricsOpenSpotify", lyricsOpenSpotify),

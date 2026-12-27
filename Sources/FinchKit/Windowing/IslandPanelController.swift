@@ -415,8 +415,29 @@ public final class IslandPanelController {
 
         if appState.expansionMode == .compact {
             pointerEnteredExpandedBody = false
-        } else if appState.currentIslandCanvasFrame().insetBy(dx: -8, dy: -8).contains(canvasPoint) {
-            pointerEnteredExpandedBody = true
+            if appState.isPointerHoveringDockZone {
+                appState.isPointerHoveringDockZone = false
+            }
+        } else if appState.expansionMode == .expanded {
+            let mainCard = appState.currentIslandCanvasFrame()
+            if mainCard.insetBy(dx: -8, dy: -8).contains(canvasPoint) {
+                pointerEnteredExpandedBody = true
+            }
+            let nearDock = canvasPoint.y >= mainCard.maxY - 12.0
+                && canvasPoint.y <= mainCard.maxY + 86.0
+                && abs(canvasPoint.x - AppState.canvasSize.width / 2.0) <= max(240.0, mainCard.width * 0.5)
+            if appState.isPointerHoveringDockZone != nearDock {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.80)) {
+                    appState.isPointerHoveringDockZone = nearDock
+                }
+            }
+        } else {
+            if appState.currentIslandCanvasFrame().insetBy(dx: -8, dy: -8).contains(canvasPoint) {
+                pointerEnteredExpandedBody = true
+            }
+            if appState.isPointerHoveringDockZone {
+                appState.isPointerHoveringDockZone = false
+            }
         }
 
         let isTypingInIsland = panel.isKeyWindow && (panel.firstResponder is NSTextView)
@@ -487,6 +508,7 @@ public final class IslandPanelController {
             hoverOpenTask = nil
 
             let canAutoRetract = !appState.isLockedOpen
+                && !appState.isCustomizingDock
                 && !appState.isFileDragHovering
                 && !(isTypingInIsland && appState.preventCloseOnMouseLeaveWhileTyping)
                 && (!appState.isPinnedByTouchOrClick || (!appState.lastInteractionWasDirectTouch && pointerEnteredExpandedBody))
@@ -546,7 +568,7 @@ public final class IslandPanelController {
         dragSamples.append((now, mouseLoc.x))
         dragSamples.removeAll { now - $0.time > 0.55 }
 
-        // NotchNook Pro pointer-shake-to-open Pockets detector:
+        // Finch pointer-shake-to-open Tray detector:
         // 3 alternating horizontal direction flips (|dx| > 18 pt) within 0.55s
         var flips = 0
         var lastDir = 0
