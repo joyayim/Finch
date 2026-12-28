@@ -206,3 +206,5 @@ NOTARY_PROFILE="finch-notary" \
 - [贡献指南](CONTRIBUTING.md)：了解如何本地构建、测试和提交改动。Finch 以 [MIT 协议](LICENSE)开源。
 
 欢迎[报告问题](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)或[提出功能建议](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml)。应用界面支持英语、简体中文、繁體中文和日本語，也可跟随系统。
+
+参与讨论前可以查看[社区行为准则](CODE_OF_CONDUCT.md)。[无障碍说明](ACCESSIBILITY.md#finch-无障碍说明)列出了可用的替代操作和反馈方式；疑似安全问题请按[安全政策](SECURITY.md#报告安全问题)私下报告。

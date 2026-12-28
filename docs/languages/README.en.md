@@ -76,4 +76,6 @@ Finch requires no account and sends no telemetry. Core data stays in `~/Library/
 - [Changelog](../../CHANGELOG.md) records what shipped. The [roadmap](../ROADMAP.md) lists ideas under consideration.
 - [Contributing](../../CONTRIBUTING.md) explains how to build and test Finch with Xcode and Swift.
 
+See the [code of conduct](../../CODE_OF_CONDUCT.md) for community expectations, the [accessibility statement](../../ACCESSIBILITY.md) for known barriers and feedback, and the [security policy](../../SECURITY.md) for private vulnerability reporting.
+
 Finch is open source under the [MIT license](../../LICENSE).
