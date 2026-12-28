@@ -1,45 +1,48 @@
 <div align="center">
 
-<img src="docs/assets/finch-readme-banner.png" alt="Finch for Mac — 原生灵动岛工作空间" width="100%" />
+<img src="docs/assets/finch-icon.png" alt="Finch 应用图标" width="96" />
+
+<h1>Finch for Mac</h1>
+
+<p>在 Mac 菜单栏旁展开你的工作空间：音乐、日历、文件和本机 AI 代理，都能快速打开。</p>
 
 <p>
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">下载 macOS 27 主版</a></strong>
-  · <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">下载 macOS 14 / 15 / 26 兼容版</a></strong>
-  · <a href="https://github.com/joyayim/Finch/releases/tag/v1.0.1">发行说明</a>
+  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">下载 macOS 27 主版</a></strong> ·
+  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">下载 macOS 14 / 15 / 26 兼容版</a></strong> ·
+  <a href="https://github.com/joyayim/Finch/releases">所有发行版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Platform-Apple%20Silicon-111827?style=flat-square&logo=apple" alt="Apple Silicon" />
-  <img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6.4" />
-  <img src="https://img.shields.io/badge/Core%20data-Local-6366F1?style=flat-square" alt="Core data stays local" />
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-34D399?style=flat-square" alt="License MIT" />
-  </a>
+  <a href="docs/INSTALL.md#中文安装指南">安装指南</a> ·
+  <a href="https://github.com/joyayim/Finch/issues/new?template=bug_report.yml">报告问题</a> ·
+  <a href="https://github.com/joyayim/Finch/issues/new?template=feature_request.yml">功能建议</a> ·
+  <a href="CHANGELOG.md#中文更新日志">更新日志</a> ·
+  <a href="docs/ROADMAP.md#中文路线图">路线图</a>
 </p>
 
 <p>
-  <a href="#-下载与安装">下载与安装</a> ·
-  <a href="#-核心模块">核心模块</a> ·
-  <a href="#-外观与交互">外观与交互</a> ·
-  <a href="#-ai-代理本地桥接">AI 代理桥接</a> ·
-  <a href="#-权限与隐私">权限与隐私</a> ·
-  <a href="#-源码构建与发布">源码构建</a> ·
-  <a href="#-常见问题">常见问题</a>
+  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="GitHub 最新版本" /></a>
+  <a href="docs/INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 及以上主版；macOS 14、15 和 26 兼容版" /></a>
+  <a href="docs/INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=flat" alt="MIT 开源协议" /></a>
+</p>
+
+<p>
+  <a href="docs/languages/README.en.md"><kbd>English</kbd></a>
+  <kbd><strong>简体中文</strong></kbd>
+  <a href="docs/languages/README.ja.md"><kbd>日本語</kbd></a>
+  <a href="docs/languages/README.ko.md"><kbd>한국어</kbd></a>
 </p>
 
 </div>
 
-Finch 是一款为 Mac 设计的原生灵动岛工作空间。音乐、日历、文件暂存、小组件和本机 AI 代理状态都能从菜单栏附近快速查看与操作。
 
----
+## 在菜单栏旁，随手打开
 
-## ✨ 为什么选择 Finch？
+悬停在灵动岛两侧，就能预览正在播放的歌曲、下一场会议或文件仓；点击展开工作台，按 `Esc` 收起。Finch 使用 SwiftUI 和 AppKit，核心数据保存在本机，无需注册账号。
 
-- **为灵动岛设计**：读取屏幕切口，将工作台展开在菜单栏下方。macOS 27 上会额外检测支持的多点触屏。
-- **100% 真实本机数据**：无演示假数据，直接同步你的 Spotify / Apple Music 曲目与封面、macOS 系统日历与提醒事项、真实硬件音量/CPU/内存、本机快捷指令以及正在运行的 AI 编程工具。
-- **极简原生架构**：纯 Swift 6.4 + SwiftUI + AppKit 打造，核心应用数据保存在本机，不需要账号。
-
----
+<p align="center"><img src="docs/assets/finch-readme-banner.png" alt="Finch 品牌图：音乐、日历、文件仓和 AI 代理工作台" width="960" /></p>
 
 ## 📦 下载与安装
 
@@ -49,11 +52,11 @@ Finch 是一款为 Mac 设计的原生灵动岛工作空间。音乐、日历、
 
 | 你的系统 | 选择 v1.0.1 安装包 |
 | :--- | :--- |
-| **macOS 27 或更新** | [macOS 27 主版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg)。最低要求 macOS 27；在支持的硬件上使用原生触屏检测。 |
+| **macOS 27 或更新** | [macOS 27 主版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg)。最低要求 macOS 27；在支持的硬件上使用原生触屏检测；已完成构建和安装包检查，尚未实机验证。 |
 | **macOS 26 Tahoe、15 Sequoia 或 14 Sonoma** | [macOS 14+ 兼容版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg)。最低要求 macOS 14，使用鼠标或触控板操作；macOS 26.6.2 已实机验证启动，14 和 15 尚未实机验证。 |
 | **macOS 13 或更早，或 Intel Mac** | 本次没有适用的安装包。 |
 
-两个 DMG 均为 **Apple Silicon（arm64）**。打开选好的镜像，将 `Finch.app` 拖入 `Applications`（应用程序），然后在应用程序文件夹里打开 Finch。
+两个 DMG 均为 **Apple Silicon（arm64）**。打开选好的镜像，将 `Finch.app` 拖入「应用程序」，然后从「应用程序」打开 Finch。更多步骤见[安装指南](docs/INSTALL.md#中文安装指南)。
 
 > [!TIP]
 > 如果提示「这个版本不能与此版本的 macOS 配合使用」，请回到上表确认安装包。macOS 26、15 和 14 需要兼容版。发行包采用临时签名（ad-hoc），未经 Apple 公证；如果提示「无法验证开发者」，请先确认下载来源并核对 [SHA-256](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt)。
@@ -66,8 +69,8 @@ Finch 是一款为 Mac 设计的原生灵动岛工作空间。音乐、日历、
 git clone https://github.com/joyayim/Finch.git
 cd Finch
 
-# 运行测试
-swift test
+# 在 macOS 14 兼容目标下运行测试
+FINCH_DEPLOYMENT=macos14 swift test
 
 # 默认构建 macOS 27 主版
 ./Scripts/build_app.sh
@@ -80,7 +83,7 @@ open build/Finch.app
 
 ## 🧩 核心模块
 
-展开后通过底部悬浮胶囊导航栏在 8 大工作台间自由切换：
+展开灵动岛后，使用底部导航栏切换工作台：
 
 | 模块 | 核心能力 | 真实数据源 |
 | :--- | :--- | :--- |
@@ -104,7 +107,7 @@ open build/Finch.app
 | **收起态样式** | `一体融黑` / `双岛伴生` / `极简隐形` | 中央原生灵动岛区域点击穿透；左右双翼随实时状态切换（会议 / 文件 / 音乐封面 / AI 代理 / CPU） |
 | **视觉材质** | `Liquid Glass` / `通透玻璃` / `原生纯黑` | 基于原生 `NSVisualEffectView (.behindWindow)` 渲染，质感通透且不遮挡菜单栏 |
 
-### 触屏 + 键鼠双模交互
+### 悬停、点击与拖拽
 
 | 操作 | 触发效果 |
 | :--- | :--- |
@@ -196,6 +199,10 @@ NOTARY_PROFILE="finch-notary" \
 
 ---
 
-## 📄 开源协议与贡献
+## 文档与参与
 
-本项目基于 [MIT License](LICENSE) 开源，欢迎提 Issue、反馈建议或提交 Pull Request（详见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
+- [安装指南与首次启动](docs/INSTALL.md#中文安装指南)：选择安装包、校验下载、排查启动和权限问题。
+- [更新日志](CHANGELOG.md#中文更新日志) · [项目路线图](docs/ROADMAP.md#中文路线图)：查看已发布内容和正在考虑的方向。路线图不承诺具体版本或日期。
+- [贡献指南](CONTRIBUTING.md)：了解如何本地构建、测试和提交改动。Finch 以 [MIT 协议](LICENSE)开源。
+
+欢迎[报告问题](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)或[提出功能建议](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml)。应用界面支持英语、简体中文、繁體中文和日本語，也可跟随系统。

@@ -1,0 +1,63 @@
+name: Bug report / 问题反馈
+description: Report a problem with Finch. / 报告 Finch 的使用问题。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove personal information, account details, and private file paths from screenshots and logs.
+        如需附上截图或日志，请先移除个人信息、账号信息和私有文件路径。
+  - type: input
+    id: finch-version
+    attributes:
+      label: Finch version / Finch 版本
+      description: Include the build number if available. / 若能查看构建号，也请一并填写。
+      placeholder: 1.0.1 (Build 2)
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version / macOS 版本
+      description: Check Apple menu → About This Mac. / 请在苹果菜单 → 关于本机查看。
+      placeholder: 26.6.2
+    validations:
+      required: true
+  - type: dropdown
+    id: mac-chip
+    attributes:
+      label: Mac processor / Mac 芯片
+      options:
+        - Apple silicon / Apple 芯片
+        - Intel
+        - Not sure / 不确定
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation method / 安装方式
+      options:
+        - macOS 27 DMG / macOS 27 主版
+        - macOS 14+ compatibility DMG / macOS 14+ 兼容版
+        - Built from source / 源码构建
+        - Other or not sure / 其他或不确定
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Tell us what you did before the problem appeared. / 请描述问题出现前的操作。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior / 预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / 实际结果
+      description: Include the exact error message, if any. / 如有报错，请贴出完整的错误提示。
+    validations:
+      required: true
