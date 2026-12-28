@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/finch-icon.png" alt="Finch 应用图标" width="96" />
+<img src="finch-logo.jpeg" alt="Finch Logo" width="192" />
 
 <h1>Finch for Mac</h1>
 
@@ -180,7 +180,7 @@ NOTARY_PROFILE="finch-notary" \
 ./Scripts/package_release_dmg.sh
 ```
 
-权限清单位于 [`Packaging/Finch.entitlements`](Packaging/Finch.entitlements)，应用图标位于 [`Packaging/AppIcon.icns`](Packaging/AppIcon.icns)，构建脚本位于 [`Scripts/build_app.sh`](Scripts/build_app.sh) 与 [`Scripts/package_release_dmg.sh`](Scripts/package_release_dmg.sh)。
+权限清单位于 [`Packaging/Finch.entitlements`](Packaging/Finch.entitlements)，品牌原图是 [`finch-logo.jpeg`](finch-logo.jpeg)，macOS 应用图标位于 [`Packaging/AppIcon.icns`](Packaging/AppIcon.icns)，构建脚本位于 [`Scripts/build_app.sh`](Scripts/build_app.sh) 与 [`Scripts/package_release_dmg.sh`](Scripts/package_release_dmg.sh)。
 
 </details>
 

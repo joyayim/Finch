@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../assets/finch-icon.png" alt="Finch 아이콘" width="96" />
+<img src="../../finch-logo.jpeg" alt="Finch 로고" width="192" />
 
 <h1>Finch for Mac</h1>
 
