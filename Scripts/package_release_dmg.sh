@@ -2,24 +2,31 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_VERSION="${APP_VERSION:-1.0.0}"
+source "${ROOT_DIR}/Scripts/build_profile.sh"
 DEVELOPER_ID_APP="${DEVELOPER_ID_APP:--}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 
-APP_DIR="${ROOT_DIR}/build/Finch.app"
-STAGING_DIR="${ROOT_DIR}/build/dmg-staging"
-DMG_PATH="${ROOT_DIR}/build/Finch-${APP_VERSION}.dmg"
+RELEASE_WORK_DIR="$(mktemp -d "${TMPDIR:-/private/tmp}/finch-release.XXXXXX")"
+trap 'rm -rf "${RELEASE_WORK_DIR}"' EXIT
+APP_DIR="${RELEASE_WORK_DIR}/Finch.app"
+STAGING_DIR="${RELEASE_WORK_DIR}/dmg-staging"
+DMG_NAME="Finch-${APP_VERSION}-${DMG_SUFFIX}.dmg"
+DMG_PATH="${RELEASE_WORK_DIR}/${DMG_NAME}"
+FINAL_DMG="${ROOT_DIR}/build/${DMG_NAME}"
 
 echo "[1/5] Building and signing Finch.app (v${APP_VERSION})..."
-APP_VERSION="${APP_VERSION}" SIGN_IDENTITY="${DEVELOPER_ID_APP}" "${ROOT_DIR}/Scripts/build_app.sh"
+APP_OUTPUT_DIR="${APP_DIR}" APP_VERSION="${APP_VERSION}" BUILD_NUMBER="${BUILD_NUMBER}" \
+  SIGN_IDENTITY="${DEVELOPER_ID_APP}" "${ROOT_DIR}/Scripts/build_app.sh"
 
 echo "[2/5] Verifying strict code signature..."
+xattr -d com.apple.FinderInfo "${APP_DIR}" 2>/dev/null || true
 codesign --verify --deep --strict --verbose=2 "${APP_DIR}"
 
-echo "[3/5] Creating DMG package: ${DMG_PATH}..."
-rm -rf "${STAGING_DIR}" "${DMG_PATH}"
+echo "[3/5] Creating DMG package: ${DMG_NAME}..."
 mkdir -p "${STAGING_DIR}"
 cp -R "${APP_DIR}" "${STAGING_DIR}/Finch.app"
+xattr -d com.apple.FinderInfo "${STAGING_DIR}/Finch.app" 2>/dev/null || true
+codesign --verify --deep --strict --verbose=2 "${STAGING_DIR}/Finch.app"
 ln -s /Applications "${STAGING_DIR}/Applications"
 
 hdiutil create \
@@ -48,4 +55,6 @@ else
   echo "[5/5] Skipping notarization (set DEVELOPER_ID_APP and NOTARY_PROFILE to notarize & staple)."
 fi
 
-echo "Release DMG ready: ${DMG_PATH}"
+mkdir -p "${ROOT_DIR}/build"
+mv -f "${DMG_PATH}" "${FINAL_DMG}"
+echo "Release DMG ready: ${FINAL_DMG}"

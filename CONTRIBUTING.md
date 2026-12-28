@@ -4,16 +4,20 @@
 
 ## 本地开发与测试
 
-```bash
-# 运行全部单元与集成测试
-DEVELOPER_DIR=/Library/Developer/CommandLineTools swift test < /dev/null
+请用带 macOS 27 SDK 的 Xcode 和 Swift 6.4。兼容版也使用同一工具链。
 
-# 构建并本地签名 build/Finch.app
-./Scripts/build_app.sh
+```bash
+# 用 macOS 14 兼容目标运行测试
+FINCH_DEPLOYMENT=macos14 swift test
+
+# 构建并本地签名兼容版 build/Finch.app
+FINCH_DEPLOYMENT=macos14 ./Scripts/build_app.sh
 
 # 启动验证
 open build/Finch.app
 ```
+
+打包两个发行版的命令见 [README](README.md#-源码构建与发布)。
 
 ## 开发规范
 - 项目基于 **Swift 6.4** 严格并发检查构建，UI 状态与服务层统一使用 `@MainActor` 与 `@Observable`。

@@ -2,23 +2,25 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_DIR="${ROOT_DIR}/build/Finch.app"
+source "${ROOT_DIR}/Scripts/build_profile.sh"
+APP_DIR="${APP_OUTPUT_DIR:-${ROOT_DIR}/build/Finch.app}"
 CONTENTS_DIR="${APP_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 ENTITLEMENTS="${ROOT_DIR}/Packaging/Finch.entitlements"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
-APP_VERSION="${APP_VERSION:-1.0.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-1}"
+SWIFT_BIN="${SWIFT_BIN:-swift}"
+SWIFT_BUILD_DIR="${ROOT_DIR}/.build/${FINCH_DEPLOYMENT}"
 
-echo "[1/4] Building Finch release binary via CommandLineTools..."
-DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build -c release --package-path "${ROOT_DIR}" < /dev/null
+echo "[1/4] Building Finch for Apple Silicon (macOS ${MIN_MACOS}+) with the selected Xcode toolchain..."
+"${SWIFT_BIN}" build -c release --arch arm64 --package-path "${ROOT_DIR}" --scratch-path "${SWIFT_BUILD_DIR}"
+BIN_DIR="$("${SWIFT_BIN}" build -c release --arch arm64 --package-path "${ROOT_DIR}" --scratch-path "${SWIFT_BUILD_DIR}" --show-bin-path)"
 
 echo "[2/4] Packaging Finch.app bundle (v${APP_VERSION})..."
 rm -rf "${APP_DIR}"
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${RESOURCES_DIR}/en.lproj" "${RESOURCES_DIR}/zh-Hans.lproj" "${RESOURCES_DIR}/zh-Hant.lproj" "${RESOURCES_DIR}/ja.lproj"
 
-cp "${ROOT_DIR}/.build/release/Finch" "${MACOS_DIR}/Finch"
+cp "${BIN_DIR}/Finch" "${MACOS_DIR}/Finch"
 chmod +x "${MACOS_DIR}/Finch"
 
 if [[ -f "${ROOT_DIR}/Scripts/finch-hook.sh" ]]; then
@@ -65,7 +67,7 @@ cat > "${CONTENTS_DIR}/Info.plist" << PLIST
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.productivity</string>
     <key>LSMinimumSystemVersion</key>
-    <string>27.0</string>
+    <string>${MIN_MACOS}</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>
@@ -119,6 +121,8 @@ cat > "${RESOURCES_DIR}/ja.lproj/InfoPlist.strings" << 'STRINGS'
 STRINGS
 
 xattr -cr "${APP_DIR}" 2>/dev/null || true
+# FinderInfo can survive recursive clearing on the workspace volume.
+xattr -d com.apple.FinderInfo "${APP_DIR}" 2>/dev/null || true
 echo "[3/4] Signing Finch.app (identity: ${SIGN_IDENTITY})..."
 if [[ "${SIGN_IDENTITY}" == "-" ]]; then
   codesign --force --deep --sign - "${APP_DIR}"
@@ -132,6 +136,10 @@ else
     --sign "${SIGN_IDENTITY}" \
     "${APP_DIR}"
 fi
+
+# Finder metadata can be reattached to generated bundles by macOS after signing.
+# Remove it before strict verification; it is not part of the app's code signature.
+xattr -d com.apple.FinderInfo "${APP_DIR}" 2>/dev/null || true
 
 echo "[4/4] Verifying code signature..."
 codesign --verify --deep --strict --verbose=2 "${APP_DIR}"

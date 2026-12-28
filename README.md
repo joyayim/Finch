@@ -1,33 +1,24 @@
 <div align="center">
 
-<img src="docs/assets/finch-icon.png" alt="Finch" width="112" height="112" />
-
-<h1>Finch</h1>
-
-<p><strong>触屏版 MacBook Pro 原生灵动岛工作空间</strong></p>
+<img src="docs/assets/finch-readme-banner.png" alt="Finch for Mac — 原生灵动岛工作空间" width="100%" />
 
 <p>
-  实时同步歌词与真实专辑封面 · 系统日历一键入会 · 文件仓与剪贴板<br />
-  本机 AI 编程代理监控与终端审批 · 100% 原生本地运行，轻触灵动岛即刻展开
+  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">下载 macOS 27 主版</a></strong>
+  · <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">下载 macOS 14 / 15 / 26 兼容版</a></strong>
+  · <a href="https://github.com/joyayim/Finch/releases/tag/v1.0.1">发行说明</a>
 </p>
 
 <p>
-  <a href="https://github.com/joyayim/Finch/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Finch%20v1.0.0%20DMG-0EA5E9?style=for-the-badge&logo=apple&logoColor=white" alt="Download Finch v1.0.0 DMG" />
-  </a>
-</p>
-
-<p>
-  <img src="https://img.shields.io/badge/Platform-Apple%20Silicon%20%7C%20macOS%2027%2B-111827?style=flat-square&logo=apple" alt="Platform Apple Silicon macOS 27+" />
+  <img src="https://img.shields.io/badge/Platform-Apple%20Silicon-111827?style=flat-square&logo=apple" alt="Apple Silicon" />
   <img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6.4" />
-  <img src="https://img.shields.io/badge/Data-100%25%20Local-6366F1?style=flat-square" alt="100% Local" />
+  <img src="https://img.shields.io/badge/Core%20data-Local-6366F1?style=flat-square" alt="Core data stays local" />
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-34D399?style=flat-square" alt="License MIT" />
   </a>
 </p>
 
 <p>
-  <a href="#-下载与安装">下载安装</a> ·
+  <a href="#-下载与安装">下载与安装</a> ·
   <a href="#-核心模块">核心模块</a> ·
   <a href="#-外观与交互">外观与交互</a> ·
   <a href="#-ai-代理本地桥接">AI 代理桥接</a> ·
@@ -38,47 +29,50 @@
 
 </div>
 
+Finch 是一款为 Mac 设计的原生灵动岛工作空间。音乐、日历、文件暂存、小组件和本机 AI 代理状态都能从菜单栏附近快速查看与操作。
+
 ---
 
 ## ✨ 为什么选择 Finch？
 
-- **专为灵动岛而非刘海屏设计**：自动读取屏幕物理切口与多点触控能力，收起态精准避让并穿透系统原生灵动岛，展开态严格位于 45pt 菜单栏下方，**零遮挡菜单栏文字与状态图标**。
+- **为灵动岛设计**：读取屏幕切口，将工作台展开在菜单栏下方。macOS 27 上会额外检测支持的多点触屏。
 - **100% 真实本机数据**：无演示假数据，直接同步你的 Spotify / Apple Music 曲目与封面、macOS 系统日历与提醒事项、真实硬件音量/CPU/内存、本机快捷指令以及正在运行的 AI 编程工具。
-- **极简原生架构**：纯 Swift 6.4 + SwiftUI + AppKit 打造，零 Electron 内存负担，所有个人数据仅保存在本机。
+- **极简原生架构**：纯 Swift 6.4 + SwiftUI + AppKit 打造，核心应用数据保存在本机，不需要账号。
 
 ---
 
 ## 📦 下载与安装
 
-### 方式一：直接下载 DMG（推荐）
+### 选择与你的 Mac 匹配的安装包
 
-1. 点击顶部按钮或前往 **[Releases 页面](https://github.com/joyayim/Finch/releases/latest)** 下载 `Finch-1.0.0.dmg`。
-2. 双击打开镜像，将 **`Finch.app`** 拖入右侧 **`Applications`（应用程序）** 文件夹。
-3. 在启动台或应用程序中打开 **Finch**。
+最新版 **Finch 1.0.1（Build 2）** 提供两个安装包。先打开 ** → 关于本机**，查看 macOS 版本和芯片。
+
+| 你的系统 | 选择 v1.0.1 安装包 |
+| :--- | :--- |
+| **macOS 27 或更新** | [macOS 27 主版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg)。最低要求 macOS 27；在支持的硬件上使用原生触屏检测。 |
+| **macOS 26 Tahoe、15 Sequoia 或 14 Sonoma** | [macOS 14+ 兼容版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg)。最低要求 macOS 14，使用鼠标或触控板操作；macOS 26.6.2 已实机验证启动，14 和 15 尚未实机验证。 |
+| **macOS 13 或更早，或 Intel Mac** | 本次没有适用的安装包。 |
+
+两个 DMG 均为 **Apple Silicon（arm64）**。打开选好的镜像，将 `Finch.app` 拖入 `Applications`（应用程序），然后在应用程序文件夹里打开 Finch。
 
 > [!TIP]
-> **首次打开若 macOS 提示「无法验证开发者」或「已损坏」？**
-> 开源版本默认采用本地 ad-hoc 签名打包（未经过付费 Apple Developer 公证）。在终端执行一行命令解除隔离属性即可正常运行：
-> ```bash
-> xattr -cr /Applications/Finch.app
-> ```
-> 或前往 **系统设置 → 隐私与安全性**，在页面底部点击 **「仍要打开」**。
+> 如果提示「这个版本不能与此版本的 macOS 配合使用」，请回到上表确认安装包。macOS 26、15 和 14 需要兼容版。发行包采用临时签名（ad-hoc），未经 Apple 公证；如果提示「无法验证开发者」，请先确认下载来源并核对 [SHA-256](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt)。
 
 ### 方式二：从源码一键编译（开发者）
 
-**环境要求**：Apple Silicon Mac、macOS 27+、Swift 6.4 Command Line Tools。
+**环境要求**：Apple Silicon Mac、Swift 6.4 和带 macOS 27 SDK 的 Xcode。兼容版也用该 SDK 编译触屏分支。
 
 ```bash
 git clone https://github.com/joyayim/Finch.git
 cd Finch
 
-# 运行全部 14 项单元与集成测试
-DEVELOPER_DIR=/Library/Developer/CommandLineTools swift test < /dev/null
+# 运行测试
+swift test
 
-# 编译并打包带图标的 build/Finch.app
+# 默认构建 macOS 27 主版
 ./Scripts/build_app.sh
 
-# 启动应用
+# macOS 26、15、14 请改用：FINCH_DEPLOYMENT=macos14 ./Scripts/build_app.sh
 open build/Finch.app
 ```
 
@@ -152,7 +146,7 @@ flowchart LR
 
 ## 🔒 权限与隐私
 
-Finch **100% 本地运行，无账号、无遥测、无云端上传**。个人数据保存在 `~/Library/Application Support/Finch/`（歌词缓存位于 `~/Library/Caches/Finch/Lyrics/`）。
+Finch 无账号、无遥测，工作台与用户数据保存在本机：`~/Library/Application Support/Finch/`（歌词缓存位于 `~/Library/Caches/Finch/Lyrics/`）。为匹配歌词和专辑封面，Finch 会向 Apple iTunes 查询音乐元数据，并向 LRCLIB 查询歌词；这些查询需要网络连接。
 
 | 系统权限 | 用途 | 启用时机 |
 | :--- | :--- | :--- |
@@ -169,11 +163,15 @@ Finch **100% 本地运行，无账号、无遥测、无云端上传**。个人�
 <summary><strong>维护者打包 DMG 与 Apple Developer ID 公证命令（点击展开）</strong></summary>
 
 ```bash
-# 本地打包开源版 DMG（ad-hoc 签名）
-APP_VERSION="1.0.0" ./Scripts/package_release_dmg.sh
+# 打包 macOS 27 主版（默认）
+./Scripts/package_release_dmg.sh
+
+# 打包最低支持 macOS 14 的兼容版
+FINCH_DEPLOYMENT=macos14 ./Scripts/package_release_dmg.sh
 
 # 使用 Apple Developer ID 证书 + Hardened Runtime 签名并自动提交公证
-APP_VERSION="1.0.0" \
+APP_VERSION="1.0.1" \
+BUILD_NUMBER="2" \
 DEVELOPER_ID_APP="Developer ID Application: Your Name (TEAMID)" \
 NOTARY_PROFILE="finch-notary" \
 ./Scripts/package_release_dmg.sh
@@ -187,8 +185,8 @@ NOTARY_PROFILE="finch-notary" \
 
 ## ❓ 常见问题
 
-- **首次打开提示「已损坏」或「无法验证开发者」？**
-  在终端运行 `xattr -cr /Applications/Finch.app` 清除 macOS 下载隔离标记后再打开。
+- **首次打开提示「这个版本不能与此版本的 macOS 配合使用」？**
+  在「关于本机」确认系统和芯片，再按[下载表](#-下载与安装)选择安装包。
 - **日历里没有显示我的会议？**
   点击灵动岛「日历」页顶部的 **「授权日历」**（或在 **系统设置 → 隐私与安全性 → 日历** 勾选 Finch）。
 - **歌词页没有同步到正在播放的歌？**
