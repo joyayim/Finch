@@ -25,7 +25,7 @@
   <a href="docs/INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 及以上主版；macOS 14、15 和 26 兼容版" /></a>
   <a href="docs/INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=flat" alt="MIT 开源协议" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
 </p>
 
 <p>
@@ -212,7 +212,9 @@ NOTARY_PROFILE="finch-notary" \
 
 - [安装指南与首次启动](docs/INSTALL.md#中文安装指南)：选择安装包、校验下载、排查启动和权限问题。
 - [更新日志](CHANGELOG.md#中文更新日志) · [项目路线图](docs/ROADMAP.md#中文路线图)：查看已发布内容和正在考虑的方向。路线图不承诺具体版本或日期。
-- [贡献指南](CONTRIBUTING.md)：了解如何本地构建、测试和提交改动。Finch 以 [MIT 协议](LICENSE)开源。
+- [贡献指南](CONTRIBUTING.md)：了解如何本地构建、测试和提交改动。
+
+[MIT + NO CLAUDE](LICENSE) 是基于 MIT 的自定义许可证。它禁止将适用的 Finch 代码或文档交给 Anthropic 的 Claude 模型处理，或用于训练、微调和评估这些模型。旧版本已授予的 [MIT 权利](docs/licenses/legacy-mit.txt)继续有效。
 
 欢迎[报告问题](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)或[提出功能建议](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml)。应用界面支持英语、简体中文、繁體中文和日本語，也可跟随系统。
 

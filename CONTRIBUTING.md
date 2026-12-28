@@ -2,6 +2,8 @@
 
 感谢你对 **Finch** 的兴趣！欢迎通过 Issue 或 Pull Request 参与改进。
 
+除非另有约定，新贡献适用项目的 [MIT + NO CLAUDE 许可证](LICENSE)。
+
 - 普通问题用[问题反馈表](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)，无障碍问题可查看[无障碍说明](ACCESSIBILITY.md)或[提交反馈](https://github.com/joyayim/Finch/issues/new?template=accessibility.yml)。
 - 讨论和评审请遵循[社区行为准则](CODE_OF_CONDUCT.md)。疑似安全漏洞请按[安全政策](SECURITY.md#报告安全问题)私下报告。
 - 提交 Pull Request 时，请在模板中写清改动原因、用户可见影响和验证结果；涉及兼容性时，注明实测的 macOS 版本和构建目标。

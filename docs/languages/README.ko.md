@@ -25,7 +25,7 @@
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 이상 기본판과 macOS 14·15·26 호환판" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple Silicon" /></a>
   <a href="../../CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=flat" alt="MIT 라이선스" /></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
 </p>
 
 <p>
@@ -86,6 +86,8 @@
 
 캘린더와 미리 알림 접근, Spotify 및 Apple Music 제어, 거울의 카메라, 프롬프터의 음성 감지에는 해당 기능을 사용할 때 macOS 권한이 필요합니다. AI 에이전트 연동 주소 `127.0.0.1:27182`는 같은 Mac에서만 접근할 수 있습니다.
 
-소스에서 빌드하려면 [기여 가이드](../../CONTRIBUTING.md)를 참고하세요. Finch는 [MIT 라이선스](../../LICENSE)로 공개됩니다.
+소스에서 빌드하려면 [기여 가이드](../../CONTRIBUTING.md)를 참고하세요.
+
+[MIT + NO CLAUDE](../../LICENSE)는 MIT를 기반으로 한 별도 라이선스입니다. 적용 대상인 Finch 코드나 문서를 Anthropic의 Claude 모델에 입력하거나 해당 모델의 학습, 미세 조정 또는 평가에 사용하는 것을 금지합니다. 이전 버전에 이미 부여된 [MIT 라이선스](../licenses/legacy-mit.txt) 권한은 계속 유효합니다.
 
 커뮤니티 [행동 강령](../../CODE_OF_CONDUCT.md), [접근성 안내](../../ACCESSIBILITY.md), 취약점을 비공개로 신고하는 방법을 설명한 [보안 정책](../../SECURITY.md)도 참고하세요. 문서는 영어와 중국어 간체로 제공됩니다.
