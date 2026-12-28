@@ -29,6 +29,15 @@
 </p>
 
 <p>
+  <a href="https://x.com/imjoyayim"><img src="docs/assets/badges/follow-x.svg" alt="在 X 关注 @imjoyayim" /></a>
+  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="docs/assets/badges/follow-xiaohongshu.svg" alt="在小红书关注" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="过去一个月的提交活动" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="最近一次提交" /></a>
+  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="已关闭的 Issues" /></a>
+  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=downloads&amp;color=8250df&amp;style=flat" alt="发行版累计下载量" /></a>
+</p>
+
+<p>
   <a href="docs/languages/README.en.md"><kbd>English</kbd></a>
   <kbd><strong>简体中文</strong></kbd>
   <a href="docs/languages/README.ja.md"><kbd>日本語</kbd></a>

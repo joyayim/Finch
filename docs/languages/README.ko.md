@@ -29,6 +29,15 @@
 </p>
 
 <p>
+  <a href="https://x.com/imjoyayim"><img src="../assets/badges/follow-x.svg" alt="X에서 @imjoyayim 팔로우" /></a>
+  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="../assets/badges/follow-xiaohongshu.svg" alt="샤오홍슈에서 팔로우" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="최근 한 달 커밋 활동" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="최근 커밋" /></a>
+  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="닫힌 이슈" /></a>
+  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=downloads&amp;color=8250df&amp;style=flat" alt="릴리스 다운로드 합계" /></a>
+</p>
+
+<p>
   <a href="README.en.md"><kbd>English</kbd></a>
   <a href="../../README.md"><kbd>简体中文</kbd></a>
   <a href="README.ja.md"><kbd>日本語</kbd></a>
