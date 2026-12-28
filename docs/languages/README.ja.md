@@ -30,7 +30,7 @@
 
 <p>
   <a href="https://x.com/imjoyayim"><img src="../assets/badges/follow-x.svg" alt="X で @imjoyayim をフォロー" /></a>
-  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="../assets/badges/follow-xiaohongshu.svg" alt="小紅書でフォロー" /></a>
+  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="../assets/badges/follow-xiaohongshu.svg" alt="小紅書で @Joya乔亚言 をフォロー" /></a>
   <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="直近 1 か月のコミット数" /></a>
   <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="最新のコミット" /></a>
   <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="クローズ済みの Issue" /></a>
