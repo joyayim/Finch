@@ -14,29 +14,6 @@
 <p><img src="../assets/readme/hero-ja.png" alt="Finch for Mac：音楽、カレンダー、ファイルトレイ、ローカル AI エージェントをひとつのワークスペースに" width="960" /></p>
 
 <p>
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">macOS 27 以降向けをダウンロード</a></strong> ·
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">macOS 14 / 15 / 26 向けをダウンロード</a></strong> ·
-  <a href="https://github.com/joyayim/Finch/releases">すべてのリリース</a>
-</p>
-
-<p>
-  <a href="../INSTALL.md">インストールガイド</a> ·
-  <a href="../../CHANGELOG.md">変更履歴</a> ·
-  <a href="../ROADMAP.md">ロードマップ</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=bug_report.yml">不具合を報告</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=feature_request.yml">機能をリクエスト</a>
-</p>
-
-<p>
-  <a href="#ワークスペース一覧">ワークスペース</a> ·
-  <a href="#ダウンロードとインストール">インストール</a> ·
-  <a href="#基本操作">基本操作</a> ·
-  <a href="#ローカル-ai-エージェントの接続">AI エージェントブリッジ</a> ·
-  <a href="#権限とプライバシー">プライバシー</a> ·
-  <a href="#ソースからビルド">ビルド</a>
-</p>
-
-<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9" alt="GitHub の最新リリース" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 以降向けの標準版と、macOS 14、15、26 向けの互換版" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/%E3%83%81%E3%83%83%E3%83%97-Apple%E3%82%B7%E3%83%AA%E3%82%B3%E3%83%B3-24292F?style=flat&amp;logo=apple" alt="Apple シリコン" /></a>
@@ -107,6 +84,10 @@ Spotify や Apple Music の再生に合わせて歌詞を表示し、再生を�
 
 [![左右反転したカメラプレビューと暖色の補助ライト](../assets/features/mirror.webp)](../assets/features/mirror.webp)
 
+---
+
+**次のステップ** · [インストール](#ダウンロードとインストール) · [基本操作](#基本操作) · [AI エージェントブリッジ](#ローカル-ai-エージェントの接続) · [プライバシー](#権限とプライバシー) · [ビルド](#ソースからビルド) · [ドキュメント](#ドキュメントと開発への参加)
+
 ## ダウンロードとインストール
 
 ** → この Mac について**で macOS のバージョンとチップを確認します。Finch **1.0.1（ビルド 2）**には、**Apple シリコン（arm64）**向けの DMG が 2 種類あります。お使いの Mac に合うものを選んでください。
@@ -117,7 +98,7 @@ Spotify や Apple Music の再生に合わせて歌詞を表示し、再生を�
 | **macOS 26 Tahoe、15 Sequoia、14 Sonoma** | [互換版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg)。macOS 14.0 以降で、マウスまたはトラックパッドで操作します。macOS 26.6.2 で起動を確認済みです。macOS 14 と 15 は実機で未検証です。 |
 | **Intel Mac または macOS 13 以前** | このリリースに対応するインストーラはありません。 |
 
-DMG を開き、`Finch.app` を**アプリケーション**フォルダにドラッグして、そこから開きます。初回起動やトラブル時の手順は[インストールガイド](../INSTALL.md)をご覧ください。
+DMG を開き、`Finch.app` を**アプリケーション**フォルダにドラッグして、そこから開きます。初回起動やトラブル時の手順は[インストールガイド](../INSTALL.md)をご覧ください。ほかのバージョンは[すべてのリリース](https://github.com/joyayim/Finch/releases)をご覧ください。
 
 > [!TIP]
 > macOS がこのバージョンの Finch に対応していないと表示されたら、上の表で対応するビルドを確認し、ダウンロードしてください。どちらの DMG もアドホック署名済みで、Apple の公証は受けていません。開発元を確認できない場合は、公式リリースから DMG を入手したことを確認し、[SHA-256 チェックサム](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt)を照合してください。
@@ -225,6 +206,7 @@ NOTARY_PROFILE="finch-notary" \
 
 ## ドキュメントと開発への参加
 
+- [不具合を報告](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)するか、[機能を提案](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml)できます。
 - [インストールと初回起動](../INSTALL.md)では、ビルドの選び方、チェックサム、権限を説明しています。
 - [変更履歴](../../CHANGELOG.md)にはリリース済みの変更を、[ロードマップ](../ROADMAP.md)には検討中の案を記載しています。
 - [コントリビューションガイド](../../CONTRIBUTING.md)では、ビルド、テスト、変更の提出方法を説明しています。

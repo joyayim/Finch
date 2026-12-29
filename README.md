@@ -14,29 +14,6 @@
 <p><img src="docs/assets/readme/hero-en.png" alt="Finch for Mac: music, calendar, file tray, and local AI agents in one workspace" width="960" /></p>
 
 <p>
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">Download for macOS 27+</a></strong> ·
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">Download for macOS 14 / 15 / 26</a></strong> ·
-  <a href="https://github.com/joyayim/Finch/releases">All releases</a>
-</p>
-
-<p>
-  <a href="docs/INSTALL.md">Install guide</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="docs/ROADMAP.md">Roadmap</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=bug_report.yml">Report a bug</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=feature_request.yml">Request a feature</a>
-</p>
-
-<p>
-  <a href="#explore-the-workspaces">Workspaces</a> ·
-  <a href="#download-and-install">Install</a> ·
-  <a href="#get-started">Get started</a> ·
-  <a href="#connect-local-ai-agents">AI agent bridge</a> ·
-  <a href="#permissions-and-privacy">Privacy</a> ·
-  <a href="#build-from-source">Build</a>
-</p>
-
-<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=Release" alt="Latest GitHub release" /></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 and later; compatibility build for macOS 14, 15, and 26" /></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple silicon" /></a>
@@ -107,6 +84,10 @@ Check your camera before a meeting and adjust the screen's fill light.
 
 [![Mirrored camera preview and a warm fill light](docs/assets/features/mirror.webp)](docs/assets/features/mirror.webp)
 
+---
+
+**Next steps** · [Install](#download-and-install) · [Get started](#get-started) · [AI agent bridge](#connect-local-ai-agents) · [Privacy](#permissions-and-privacy) · [Build](#build-from-source) · [Docs](#docs-and-contributing)
+
 ## Download and install
 
 Open ** → About This Mac** to check your macOS version and chip. Finch **1.0.1 (Build 2)** offers two DMGs for **Apple silicon (arm64)**. Choose the one for your Mac.
@@ -117,7 +98,7 @@ Open ** → About This Mac** to check your macOS version and chip. Finch **1.
 | **macOS 26 Tahoe, 15 Sequoia, or 14 Sonoma** | [Compatibility build](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg). Requires macOS 14.0 and uses a mouse or trackpad. Launch was verified on macOS 26.6.2; macOS 14 and 15 have yet to be tested on hardware. |
 | **Intel Mac or macOS 13 and earlier** | No installer is available for this release. |
 
-Open the DMG, drag `Finch.app` into **Applications**, then open it from there. See the [installation guide](docs/INSTALL.md) for first launch and troubleshooting.
+Open the DMG, drag `Finch.app` into **Applications**, then open it from there. See the [installation guide](docs/INSTALL.md) for first launch and troubleshooting. For other versions, browse [all releases](https://github.com/joyayim/Finch/releases).
 
 > [!TIP]
 > If macOS says this version of Finch isn't compatible, check the table above and download the matching build. Both DMGs contain apps that are ad hoc signed and haven't been notarized by Apple. If macOS can't verify the developer, confirm that the DMG came from the official release and check its [SHA-256 checksum](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt).
@@ -225,6 +206,7 @@ See the [entitlements](Packaging/Finch.entitlements), [original logo](finch-logo
 
 ## Docs and contributing
 
+- [Report a bug](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml) or [request a feature](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml).
 - [Installation and first launch](docs/INSTALL.md) covers build selection, checksums, and permissions.
 - The [changelog](CHANGELOG.md) records what shipped; the [roadmap](docs/ROADMAP.md) lists ideas under consideration.
 - The [contributing guide](CONTRIBUTING.md) explains how to build, test, and submit changes.

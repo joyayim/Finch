@@ -14,29 +14,6 @@
 <p><img src="../assets/readme/hero-ko.png" alt="Finch for Mac: 음악, 캘린더, 파일 트레이, 로컬 AI 에이전트를 한 작업 공간에" width="960" /></p>
 
 <p>
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">macOS 27 이상용 다운로드</a></strong> ·
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">macOS 14 / 15 / 26용 다운로드</a></strong> ·
-  <a href="https://github.com/joyayim/Finch/releases">모든 릴리스</a>
-</p>
-
-<p>
-  <a href="../INSTALL.md">설치 가이드</a> ·
-  <a href="../../CHANGELOG.md">변경 내역</a> ·
-  <a href="../ROADMAP.md">로드맵</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=bug_report.yml">버그 신고</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=feature_request.yml">기능 제안</a>
-</p>
-
-<p>
-  <a href="#작업-공간-둘러보기">작업 공간</a> ·
-  <a href="#다운로드-및-설치">설치</a> ·
-  <a href="#시작하기">시작하기</a> ·
-  <a href="#로컬-ai-에이전트-연결">AI 에이전트 브리지</a> ·
-  <a href="#권한-및-개인정보-보호">개인정보 보호</a> ·
-  <a href="#소스에서-빌드">빌드</a>
-</p>
-
-<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=%EB%A6%B4%EB%A6%AC%EC%8A%A4" alt="GitHub 최신 릴리스" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 이상 기본판과 macOS 14, 15, 26 호환판" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-Apple%20%EC%8B%A4%EB%A6%AC%EC%BD%98-24292F?style=flat&amp;logo=apple" alt="Apple Silicon" /></a>
@@ -107,6 +84,10 @@ Spotify 또는 Apple Music에서 재생에 맞춰 가사를 보고 음악을 제
 
 [![좌우 반전 카메라 미리 보기와 따뜻한 보조 조명](../assets/features/mirror.webp)](../assets/features/mirror.webp)
 
+---
+
+**다음 단계** · [설치](#다운로드-및-설치) · [시작하기](#시작하기) · [AI 에이전트 브리지](#로컬-ai-에이전트-연결) · [개인정보 보호](#권한-및-개인정보-보호) · [빌드](#소스에서-빌드) · [문서 및 피드백](#문서-및-기여)
+
 ## 다운로드 및 설치
 
 ** → 이 Mac에 관하여**에서 macOS 버전과 칩을 확인하세요. Finch **1.0.1(빌드 2)**은 **Apple Silicon(arm64)**용 DMG 두 가지를 제공합니다. 내 Mac에 맞는 파일을 선택하세요.
@@ -117,7 +98,7 @@ Spotify 또는 Apple Music에서 재생에 맞춰 가사를 보고 음악을 제
 | **macOS 26 Tahoe, 15 Sequoia 또는 14 Sonoma** | [호환판](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg). macOS 14.0 이상이 필요하며 마우스나 트랙패드로 조작합니다. macOS 26.6.2에서 실행을 확인했으며 macOS 14와 15는 아직 실제 기기에서 테스트하지 않았습니다. |
 | **Intel Mac 또는 macOS 13 이하** | 이 릴리스에는 설치 파일이 없습니다. |
 
-DMG를 열고 `Finch.app`을 **응용 프로그램** 폴더로 드래그한 뒤 그곳에서 실행하세요. 첫 실행과 문제 해결은 [설치 가이드](../INSTALL.md)를 참고하세요.
+DMG를 열고 `Finch.app`을 **응용 프로그램** 폴더로 드래그한 뒤 그곳에서 실행하세요. 첫 실행과 문제 해결은 [설치 가이드](../INSTALL.md)를 참고하세요. 다른 버전은 [모든 릴리스](https://github.com/joyayim/Finch/releases)에서 확인할 수 있습니다.
 
 > [!TIP]
 > macOS에서 이 버전의 Finch를 사용할 수 없다고 표시되면 위 표를 확인해 알맞은 빌드를 다운로드하세요. 두 DMG에 담긴 앱은 모두 임시(ad hoc) 서명 상태이며 Apple의 공증을 받지 않았습니다. macOS가 개발자를 확인할 수 없다면 공식 릴리스에서 받은 DMG인지 확인하고 [SHA-256 체크섬](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt)을 대조하세요.
@@ -225,6 +206,7 @@ NOTARY_PROFILE="finch-notary" \
 
 ## 문서 및 기여
 
+- [버그를 제보](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)하거나 [기능을 제안](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml)할 수 있습니다.
 - [설치 및 첫 실행](../INSTALL.md)에서 빌드 선택, 체크섬, 권한을 안내합니다.
 - [변경 내역](../../CHANGELOG.md)에서 배포된 변경 사항을, [로드맵](../ROADMAP.md)에서 검토 중인 아이디어를 확인하세요.
 - [기여 가이드](../../CONTRIBUTING.md)에서 빌드, 테스트, 변경 사항 제출 방법을 안내합니다.

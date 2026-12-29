@@ -14,29 +14,6 @@
 <p><img src="../assets/readme/hero-zh-CN.png" alt="Finch for Mac：把音乐、日历、文件仓和本地 AI 代理放进同一个工作台" width="960" /></p>
 
 <p>
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">下载 macOS 27 及更新版本安装包</a></strong> ·
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">下载 macOS 14 / 15 / 26 安装包</a></strong> ·
-  <a href="https://github.com/joyayim/Finch/releases">所有发行版</a>
-</p>
-
-<p>
-  <a href="../INSTALL.md#中文安装指南">安装指南</a> ·
-  <a href="../../CHANGELOG.md#中文更新日志">更新日志</a> ·
-  <a href="../ROADMAP.md#中文路线图">路线图</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=bug_report.yml">报告问题</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=feature_request.yml">提出功能建议</a>
-</p>
-
-<p>
-  <a href="#探索工作台">工作台</a> ·
-  <a href="#下载与安装">下载安装</a> ·
-  <a href="#快速上手">快速上手</a> ·
-  <a href="#接入本地-ai-代理">AI 代理桥接</a> ·
-  <a href="#权限与隐私">隐私</a> ·
-  <a href="#从源码构建">构建</a>
-</p>
-
-<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=%E7%89%88%E6%9C%AC" alt="GitHub 最新发行版" /></a>
   <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 及更新版本；兼容 macOS 14、15 和 26" /></a>
   <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Apple%20%E8%8A%AF%E7%89%87-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
@@ -107,6 +84,10 @@
 
 [![镜像摄像头预览和暖色补光](../assets/features/mirror.webp)](../assets/features/mirror.webp)
 
+---
+
+**接下来** · [下载安装](#下载与安装) · [快速上手](#快速上手) · [AI 代理桥接](#接入本地-ai-代理) · [隐私](#权限与隐私) · [构建](#从源码构建) · [文档与反馈](#文档与参与贡献)
+
 ## 下载与安装
 
 打开 ** → 关于本机**，查看 macOS 版本和芯片。Finch **1.0.1（Build 2）** 为搭载 **Apple 芯片（arm64）** 的 Mac 提供两个 DMG，请选择与你的 Mac 匹配的安装包。
@@ -117,7 +98,7 @@
 | **macOS 26 Tahoe、15 Sequoia 或 14 Sonoma** | [兼容版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg)。最低要求 macOS 14.0，使用鼠标或触控板操作。已在 macOS 26.6.2 上验证启动，尚未在 macOS 14 和 15 实机测试。 |
 | **Intel Mac，或 macOS 13 及更早版本** | 此发行版没有适用的安装包。 |
 
-打开 DMG，将 `Finch.app` 拖入 **应用程序**，再从那里打开。有关首次启动和故障排查，请参阅[安装指南](../INSTALL.md#中文安装指南)。
+打开 DMG，将 `Finch.app` 拖入 **应用程序**，再从那里打开。有关首次启动和故障排查，请参阅[安装指南](../INSTALL.md#中文安装指南)。如需其他版本，请查看[所有发行版](https://github.com/joyayim/Finch/releases)。
 
 > [!TIP]
 > 如果 macOS 提示此版本的 Finch 不兼容，请按上表重新下载合适的安装包。两个 DMG 中的应用均采用临时签名（ad hoc），未经 Apple 公证。如果 macOS 无法验证开发者，请确认 DMG 来自官方发行页，并核对 [SHA-256 校验值](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt)。
@@ -225,6 +206,7 @@ NOTARY_PROFILE="finch-notary" \
 
 ## 文档与参与贡献
 
+- 你可以[报告问题](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)或[提出功能建议](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml)。
 - [安装与首次启动](../INSTALL.md#中文安装指南)说明如何选择安装包、核对校验值和授权。
 - [更新日志](../../CHANGELOG.md#中文更新日志)记录已发布的改动，[路线图](../ROADMAP.md#中文路线图)列出正在考虑的想法。
 - [贡献指南](../../CONTRIBUTING.md)说明如何构建、测试和提交改动。
