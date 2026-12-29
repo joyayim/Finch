@@ -37,11 +37,20 @@
 </p>
 
 <p>
-  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="GitHub 最新发行版" /></a>
+  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=%E7%89%88%E6%9C%AC" alt="GitHub 最新发行版" /></a>
   <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 及更新版本；兼容 macOS 14、15 和 26" /></a>
-  <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
+  <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Apple%20%E8%8A%AF%E7%89%87-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
   <a href="../../CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
+</p>
+
+<p>
+  <a href="https://x.com/imjoyayim"><img src="../assets/badges/follow-x-zh-CN.svg" alt="在 X 关注 @imjoyayim" /></a>
+  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="../assets/badges/follow-xiaohongshu-zh-CN.svg" alt="在小红书关注 @Joya乔亚言" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fimg.shields.io%2Fgithub%2Fcommit-activity%2Fm%2Fjoyayim%2FFinch&amp;query=substring-before%28substring-after%28%2F%2A%5Blocal-name%28%29%3D%22svg%22%5D%2F%40aria-label%2C%20%22%3A%20%22%29%2C%20%22%2F%22%29&amp;label=%E8%BF%91%E4%B8%80%E4%B8%AA%E6%9C%88%E6%8F%90%E4%BA%A4&amp;color=1a7f37&amp;style=flat" alt="过去一个月的提交活动" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fjoyayim%2FFinch%2Fcommits%2Fmain&amp;query=%24.commit.committer.date&amp;label=%E6%9C%80%E8%BF%91%E6%8F%90%E4%BA%A4&amp;color=0969da&amp;style=flat" alt="最近一次提交" /></a>
+  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=%E5%B7%B2%E5%85%B3%E9%97%AD%E8%AE%AE%E9%A2%98&amp;color=57606a&amp;style=flat" alt="已关闭的问题" /></a>
+  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=%E9%99%84%E4%BB%B6%E4%B8%8B%E8%BD%BD&amp;color=8250df&amp;style=flat" alt="发行版累计下载量" /></a>
 </p>
 
 </div>
@@ -222,15 +231,3 @@ NOTARY_PROFILE="finch-notary" \
 - 参阅[社区行为准则](../../CODE_OF_CONDUCT.md)和[无障碍说明](../../ACCESSIBILITY.md#finch-无障碍说明)。如果发现安全漏洞，请按照[安全政策](../../SECURITY.md#报告安全问题)私下报告。
 
 [MIT + NO CLAUDE](../../LICENSE) 是基于 MIT 的自定义许可证。它禁止将许可证涵盖的 Finch 代码或文档用于 Anthropic 的 Claude 模型。早期版本已授予的 [MIT 权利](../licenses/legacy-mit.txt)继续有效。
-
-<p align="center">
-  <a href="https://x.com/imjoyayim">在 X 关注 @imjoyayim</a> ·
-  <a href="https://xhslink.com/o/7MCxjIFIQDg">在小红书关注 @Joya乔亚言</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="过去一个月的提交活动" /></a>
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="最近一次提交" /></a>
-  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="已关闭的问题" /></a>
-  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=downloads&amp;color=8250df&amp;style=flat" alt="发行版累计下载量" /></a>
-</p>

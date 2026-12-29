@@ -37,11 +37,20 @@
 </p>
 
 <p>
-  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="Latest GitHub release" /></a>
+  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=Release" alt="Latest GitHub release" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 and later; compatibility build for macOS 14, 15, and 26" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple silicon" /></a>
   <a href="../../CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
+</p>
+
+<p>
+  <a href="https://x.com/imjoyayim"><img src="../assets/badges/follow-x-en.svg" alt="Follow @imjoyayim on X" /></a>
+  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="../assets/badges/follow-xiaohongshu-en.svg" alt="Follow @Joya乔亚言 on Xiaohongshu" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fimg.shields.io%2Fgithub%2Fcommit-activity%2Fm%2Fjoyayim%2FFinch&amp;query=substring-before%28substring-after%28%2F%2A%5Blocal-name%28%29%3D%22svg%22%5D%2F%40aria-label%2C%20%22%3A%20%22%29%2C%20%22%2F%22%29&amp;label=Monthly%20commits&amp;color=1a7f37&amp;style=flat" alt="Commit activity for the past month" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fjoyayim%2FFinch%2Fcommits%2Fmain&amp;query=%24.commit.committer.date&amp;label=Last%20commit&amp;color=0969da&amp;style=flat" alt="Latest commit" /></a>
+  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=Closed%20issues&amp;color=57606a&amp;style=flat" alt="Closed issues" /></a>
+  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=Downloads&amp;color=8250df&amp;style=flat" alt="Total release downloads" /></a>
 </p>
 
 </div>
@@ -222,15 +231,3 @@ See the [entitlements](../../Packaging/Finch.entitlements), [original logo](../.
 - See the [code of conduct](../../CODE_OF_CONDUCT.md) and the [accessibility statement](../../ACCESSIBILITY.md). Follow the [security policy](../../SECURITY.md) to report a vulnerability privately.
 
 [MIT + NO CLAUDE](../../LICENSE) is a custom MIT-based license. It prohibits using covered Finch code or documentation with Anthropic’s Claude models. [MIT permissions](../licenses/legacy-mit.txt) granted for earlier versions remain in effect.
-
-<p align="center">
-  <a href="https://x.com/imjoyayim">Follow @imjoyayim on X</a> ·
-  <a href="https://xhslink.com/o/7MCxjIFIQDg">Follow @Joya乔亚言 on Xiaohongshu</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="Commit activity for the past month" /></a>
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="Latest commit" /></a>
-  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="Closed issues" /></a>
-  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=downloads&amp;color=8250df&amp;style=flat" alt="Total release downloads" /></a>
-</p>

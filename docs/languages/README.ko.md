@@ -37,11 +37,20 @@
 </p>
 
 <p>
-  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="GitHub 최신 릴리스" /></a>
+  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=%EB%A6%B4%EB%A6%AC%EC%8A%A4" alt="GitHub 최신 릴리스" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 이상 기본판과 macOS 14, 15, 26 호환판" /></a>
-  <a href="../INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple Silicon" /></a>
+  <a href="../INSTALL.md"><img src="https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-Apple%20%EC%8B%A4%EB%A6%AC%EC%BD%98-24292F?style=flat&amp;logo=apple" alt="Apple Silicon" /></a>
   <a href="../../CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
+</p>
+
+<p>
+  <a href="https://x.com/imjoyayim"><img src="../assets/badges/follow-x-ko.svg" alt="X에서 @imjoyayim 팔로우" /></a>
+  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="../assets/badges/follow-xiaohongshu-ko.svg" alt="샤오홍슈에서 @Joya乔亚言 팔로우" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fimg.shields.io%2Fgithub%2Fcommit-activity%2Fm%2Fjoyayim%2FFinch&amp;query=substring-before%28substring-after%28%2F%2A%5Blocal-name%28%29%3D%22svg%22%5D%2F%40aria-label%2C%20%22%3A%20%22%29%2C%20%22%2F%22%29&amp;label=%EC%B5%9C%EA%B7%BC%20%ED%95%9C%20%EB%8B%AC%20%EC%BB%A4%EB%B0%8B&amp;color=1a7f37&amp;style=flat" alt="최근 한 달 커밋 활동" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fjoyayim%2FFinch%2Fcommits%2Fmain&amp;query=%24.commit.committer.date&amp;label=%EC%B5%9C%EA%B7%BC%20%EC%BB%A4%EB%B0%8B&amp;color=0969da&amp;style=flat" alt="최근 커밋" /></a>
+  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=%EB%8B%AB%ED%9E%8C%20%EC%9D%B4%EC%8A%88&amp;color=57606a&amp;style=flat" alt="닫힌 이슈" /></a>
+  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=8250df&amp;style=flat" alt="릴리스 다운로드 합계" /></a>
 </p>
 
 </div>
@@ -222,15 +231,3 @@ NOTARY_PROFILE="finch-notary" \
 - [행동 강령](../../CODE_OF_CONDUCT.md)과 [접근성 안내](../../ACCESSIBILITY.md)를 참고하세요. 취약점은 [보안 정책](../../SECURITY.md)에 따라 비공개로 신고하세요.
 
 [MIT + NO CLAUDE](../../LICENSE)는 MIT를 기반으로 한 별도 라이선스입니다. 이 라이선스가 적용되는 Finch 코드나 문서를 Anthropic의 Claude 모델에 사용하는 것을 금지합니다. 이전 버전에 부여된 [MIT 라이선스 권한](../licenses/legacy-mit.txt)은 계속 유효합니다.
-
-<p align="center">
-  <a href="https://x.com/imjoyayim">X에서 @imjoyayim 팔로우</a> ·
-  <a href="https://xhslink.com/o/7MCxjIFIQDg">샤오홍슈에서 @Joya乔亚言 팔로우</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="최근 한 달 커밋 활동" /></a>
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="최근 커밋" /></a>
-  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="닫힌 이슈" /></a>
-  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=downloads&amp;color=8250df&amp;style=flat" alt="릴리스 다운로드 합계" /></a>
-</p>
