@@ -1,217 +1,195 @@
 <div align="center">
 
-<img src="finch-logo.jpeg" alt="Finch Logo" width="192" />
-
 <h1>Finch for Mac</h1>
 
-<p>把 Mac 菜单栏旁的空间变成随手可用的工作台。悬停看进度，点击看详情；跟唱、入会、传文件、审批，都能在这里完成。</p>
+<p><strong>A workspace at the top of your Mac screen.</strong><br />Check what's playing, join your next meeting, drop a file, or respond to a local AI agent without leaving what you're doing.</p>
 
 <p>
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">下载 macOS 27 主版</a></strong> ·
-  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">下载 macOS 14 / 15 / 26 兼容版</a></strong> ·
-  <a href="https://github.com/joyayim/Finch/releases">所有发行版</a>
-</p>
-
-<p>
-  <a href="docs/INSTALL.md#中文安装指南">安装指南</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=bug_report.yml">报告问题</a> ·
-  <a href="https://github.com/joyayim/Finch/issues/new?template=feature_request.yml">功能建议</a> ·
-  <a href="CHANGELOG.md#中文更新日志">更新日志</a> ·
-  <a href="docs/ROADMAP.md#中文路线图">路线图</a>
-</p>
-
-<p>
-  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="GitHub 最新版本" /></a>
-  <a href="docs/INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 及以上主版；macOS 14、15 和 26 兼容版" /></a>
-  <a href="docs/INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
-</p>
-
-<p>
-  <a href="https://x.com/imjoyayim"><img src="docs/assets/badges/follow-x.svg" alt="在 X 关注 @imjoyayim" /></a>
-  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="docs/assets/badges/follow-xiaohongshu.svg" alt="在小红书关注 @Joya乔亚言" /></a>
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="过去一个月的提交活动" /></a>
-  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="最近一次提交" /></a>
-  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="已关闭的 Issues" /></a>
-  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=downloads&amp;color=8250df&amp;style=flat" alt="发行版累计下载量" /></a>
-</p>
-
-<p>
-  <a href="docs/languages/README.en.md"><kbd>English</kbd></a>
-  <kbd><strong>简体中文</strong></kbd>
+  <kbd><strong>English</strong></kbd>
+  <a href="docs/languages/README.zh-CN.md"><kbd>简体中文</kbd></a>
   <a href="docs/languages/README.ja.md"><kbd>日本語</kbd></a>
   <a href="docs/languages/README.ko.md"><kbd>한국어</kbd></a>
 </p>
 
+<p><img src="docs/assets/readme/hero-en.png" alt="Finch for Mac: music, calendar, file tray, and local AI agents in one workspace" width="960" /></p>
+
+<p>
+  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg">Download for macOS 27+</a></strong> ·
+  <strong><a href="https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg">Download for macOS 14 / 15 / 26</a></strong> ·
+  <a href="https://github.com/joyayim/Finch/releases">All releases</a>
+</p>
+
+<p>
+  <a href="docs/INSTALL.md">Install guide</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="https://github.com/joyayim/Finch/issues/new?template=bug_report.yml">Report a bug</a> ·
+  <a href="https://github.com/joyayim/Finch/issues/new?template=feature_request.yml">Request a feature</a>
+</p>
+
+<p>
+  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="Latest GitHub release" /></a>
+  <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 and later; compatibility build for macOS 14, 15, and 26" /></a>
+  <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple silicon" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
+</p>
+
 </div>
 
+Finch is a native Mac app built with SwiftUI and AppKit. Hover by the notch to check your focus timer, see when your next meeting starts, or find out whether Codex needs approval. Click to open the workspace and press `Esc` to close it. No account is required, and core data stays on your Mac.
 
-<p align="center"><img src="docs/assets/finch-readme-banner.png" alt="Finch 品牌图：音乐、日历、文件仓和 AI 代理工作台" width="960" /></p>
+[Install](#download-and-install) · [Get started](#get-started) · [Workspaces](#explore-the-workspaces) · [AI agent bridge](#connect-local-ai-agents) · [Privacy](#permissions-and-privacy) · [Build](#build-from-source)
 
-Finch 是用 SwiftUI 和 AppKit 构建的原生 Mac 应用。把鼠标移到屏幕顶部，就能扫一眼专注还剩多久、下一场会几点开始，或者 Codex 有没有在等你审批。要继续操作，点一下就能展开对应工作台，用完按 `Esc` 收起。核心数据保存在本机，无需注册账号。
+## Download and install
 
-[上手操作](#从悬停到展开) · [八个工作台](#功能详解) · [外观与设置](#外观与设置) · [AI 代理接入](#-ai-代理本地桥接) · [权限与隐私](#-权限与隐私)
+Open ** → About This Mac** to check your macOS version and chip. Finch **1.0.1 (Build 2)** offers two DMGs for **Apple silicon (arm64)**. Choose the one for your Mac.
 
-## 📦 下载与安装
+| Your Mac | Download |
+| --- | --- |
+| **macOS 27 or later** | [Main build](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg). Requires macOS 27.0 and detects native touch on supported hardware. Packaging and signature checks passed; launch on macOS 27 hardware has yet to be verified. |
+| **macOS 26 Tahoe, 15 Sequoia, or 14 Sonoma** | [Compatibility build](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg). Requires macOS 14.0 and uses a mouse or trackpad. Launch was verified on macOS 26.6.2; macOS 14 and 15 have yet to be tested on hardware. |
+| **Intel Mac or macOS 13 and earlier** | No installer is available for this release. |
 
-### 选择与你的 Mac 匹配的安装包
-
-**Finch 1.0.1（Build 2）** 提供两个安装包。先打开 ** → 关于本机**，查看 macOS 版本和芯片。
-
-| 你的系统 | 选择 v1.0.1 安装包 |
-| :--- | :--- |
-| **macOS 27 或更新** | [macOS 27 主版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg)。最低要求 macOS 27；在支持的硬件上使用原生触屏检测；已完成构建和安装包检查，尚未实机验证。 |
-| **macOS 26 Tahoe、15 Sequoia 或 14 Sonoma** | [macOS 14+ 兼容版](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg)。最低要求 macOS 14，使用鼠标或触控板操作；macOS 26.6.2 已实机验证启动，14 和 15 尚未实机验证。 |
-| **macOS 13 或更早，或 Intel Mac** | 本次没有适用的安装包。 |
-
-两个 DMG 均为 **Apple Silicon（arm64）**。打开选好的镜像，将 `Finch.app` 拖入「应用程序」，然后从「应用程序」打开 Finch。更多步骤见[安装指南](docs/INSTALL.md#中文安装指南)。
+Open the DMG, drag `Finch.app` into **Applications**, then open it from there. See the [installation guide](docs/INSTALL.md) for first launch and troubleshooting.
 
 > [!TIP]
-> 如果提示「这个版本不能与此版本的 macOS 配合使用」，请回到上表确认安装包。macOS 26、15 和 14 需要兼容版。发行包采用临时签名（ad-hoc），未经 Apple 公证；如果提示「无法验证开发者」，请先确认下载来源并核对 [SHA-256](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt)。
+> If macOS says this version of Finch isn't compatible, check the table above and download the matching build. Both DMGs contain apps that are ad hoc signed and haven't been notarized by Apple. If macOS can't verify the developer, confirm that the DMG came from the official release and check its [SHA-256 checksum](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt).
 
-开发者可[从源码构建](#-源码构建与发布)。
+## Get started
 
-## 从悬停到展开
+Finch appears on either side of the notch. On a screen without a notch, turn on the virtual island in **Finch Settings → General**.
 
-打开 Finch 后，屏幕顶部会出现灵动岛两翼。有物理刘海时，Finch 的交互区在刘海两侧；用 Mac mini 或无刘海显示器，也可以在 **Finch 设置 → 通用** 启用并调整虚拟灵动岛。
+| To… | Do this |
+| --- | --- |
+| **Glance at activity** | Hover over either side to preview music, meetings, the file tray, a timer, or AI agent activity. The sides also show live activity such as playback, an upcoming meeting, or a pending approval. |
+| **Open a workspace** | Click either side or a preview card. You can also choose **Toggle Dynamic Island** from the Finch menu bar icon, or swipe down on the island if gestures are enabled. |
+| **Switch workspaces or close** | Use the bottom navigation or swipe left or right. With the workspace focused, press `Esc` to close it. You can also click outside or swipe up. |
+| **Drop a file** | Drag a file from Finder to the top of the screen, or shake the pointer while dragging to bring up the tray, then drop it in the target. You can change this behavior in **Drop Zone** settings. |
 
-| 你想做什么 | 怎么操作 |
-| :--- | :--- |
-| **扫一眼状态** | 悬停左翼或右翼，根据当前活动查看歌曲、会议、文件仓、计时或 AI 代理预览。正在播放、会议临近或代理请求审批时，两翼会显示相应状态。 |
-| **打开完整工作台** | 点击一侧或预览卡。也可以从 Finch 菜单栏图标选择「展开 / 收起灵动岛」。开启手势后，可在岛上向下滑展开。 |
-| **切换或收起** | 点击底部导航栏；也可用左右滑动切换。工作台有焦点时按 `Esc` 收起，或点击外部、使用向上滑动手势。 |
-| **放入一个文件** | 从访达拖到屏幕顶部，或拖动时轻摇鼠标唤出文件仓，再把文件松到接收区。拖拽开关可在「拖放区」设置。 |
+In **Finch Settings**, choose an island style and material, then adjust hover, gestures, and navigation. The interface supports English, Simplified Chinese, Traditional Chinese, and Japanese, and can follow your system language.
 
-## 功能详解
+## Explore the workspaces
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/assets/features/workspace.webp"><img src="docs/assets/features/workspace.webp" alt="专注计时、音量调节和系统状态" /></a><br />
-      <strong>Finch 工作台</strong><br />
-      开一轮番茄钟，顺手调音量、看 CPU 和内存。
+      <a href="docs/assets/features/workspace.webp"><img src="docs/assets/features/workspace.webp" alt="Finch workspace with a focus timer, volume controls, and system stats" /></a><br />
+      <strong>Workspace</strong><br />
+      Start a focus timer, adjust volume, and check CPU and memory usage.
     </td>
     <td width="50%" valign="top">
-      <a href="docs/assets/features/lyrics.webp"><img src="docs/assets/features/lyrics.webp" alt="Spotify 或 Apple Music 同步歌词和播放控制" /></a><br />
-      <strong>歌词</strong><br />
-      同步显示 Spotify 或 Apple Music 歌词，随手切歌。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/calendar.webp"><img src="docs/assets/features/calendar.webp" alt="月历、日程和视频会议入口" /></a><br />
-      <strong>日历</strong><br />
-      查看日程，在会议开始时一键加入。
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/tray.webp"><img src="docs/assets/features/tray.webp" alt="文件口袋、Markdown 转 PDF 和 AirDrop" /></a><br />
-      <strong>文件仓</strong><br />
-      拖入文件、转格式、用 AirDrop 分享，还能查剪贴板。
+      <a href="docs/assets/features/lyrics.webp"><img src="docs/assets/features/lyrics.webp" alt="Synced lyrics and music playback controls" /></a><br />
+      <strong>Lyrics</strong><br />
+      Follow synced lyrics and control playback in Spotify or Apple Music.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/assets/features/agents.webp"><img src="docs/assets/features/agents.webp" alt="Codex 命令审批卡片" /></a><br />
-      <strong>AI 代理</strong><br />
-      查看本机代理进度，批准或拒绝已接入工具的请求。
+      <a href="docs/assets/features/calendar.webp"><img src="docs/assets/features/calendar.webp" alt="Monthly calendar, events, and a meeting link" /></a><br />
+      <strong>Calendar</strong><br />
+      Browse your schedule and join a meeting in one click.
     </td>
     <td width="50%" valign="top">
-      <a href="docs/assets/features/widgets.webp"><img src="docs/assets/features/widgets.webp" alt="待办、随手记和 macOS 快捷指令" /></a><br />
-      <strong>小组件</strong><br />
-      勾待办、记几行字，或直接运行 Mac 快捷指令。
+      <a href="docs/assets/features/tray.webp"><img src="docs/assets/features/tray.webp" alt="File tray, Markdown to PDF conversion, and AirDrop" /></a><br />
+      <strong>Tray</strong><br />
+      Drop files, convert formats, share over AirDrop, and find items in your clipboard history.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/assets/features/prompter.webp"><img src="docs/assets/features/prompter.webp" alt="文稿、滚动模式和速度控制" /></a><br />
-      <strong>提词器</strong><br />
-      导入文稿，倒计时后自动滚动，也能跟随语音。
+      <a href="docs/assets/features/agents.webp"><img src="docs/assets/features/agents.webp" alt="Codex command approval in the AI Agents workspace" /></a><br />
+      <strong>AI Agents</strong><br />
+      Watch local agent activity and approve or deny requests from connected tools.
     </td>
     <td width="50%" valign="top">
-      <a href="docs/assets/features/mirror.webp"><img src="docs/assets/features/mirror.webp" alt="示例镜像预览和暖光补光环" /></a><br />
-      <strong>镜子</strong><br />
-      会前看看镜头效果，再选一档屏幕补光。
+      <a href="docs/assets/features/widgets.webp"><img src="docs/assets/features/widgets.webp" alt="To-dos, notes, and macOS Shortcuts" /></a><br />
+      <strong>Widgets</strong><br />
+      Check off tasks, jot down a note, or run a macOS shortcut.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/features/prompter.webp"><img src="docs/assets/features/prompter.webp" alt="Prompter script, scrolling modes, and speed controls" /></a><br />
+      <strong>Prompter</strong><br />
+      Import a script and scroll automatically after a countdown, or have the text follow your voice.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/features/mirror.webp"><img src="docs/assets/features/mirror.webp" alt="Mirrored camera preview and a warm fill light" /></a><br />
+      <strong>Mirror</strong><br />
+      Check your camera before a meeting and adjust the screen's fill light.
     </td>
   </tr>
 </table>
 
-## 外观与设置
+## Connect local AI agents
 
-在 **Finch 设置**里切换融黑、双岛或隐形样式，选择材质，调整悬停、手势和导航栏。无刘海的显示器也能启用虚拟灵动岛。
-
-## 🤖 AI 代理本地桥接
-
-Finch 运行时默认在本机回环地址 `http://127.0.0.1:27182` 监听。要把 Claude Code、OpenAI Codex 或自己的终端脚本接入审批和用量展示，需要让客户端调用 Hook 或向桥接服务发送事件。
+Finch listens on `http://127.0.0.1:27182` by default. Connect OpenAI Codex, Claude Code, or a terminal script by calling [`finch-hook.sh`](Scripts/finch-hook.sh) or sending events to the bridge. The island can show activity and usage, and open an approval card for requests that need a decision.
 
 ```mermaid
 flowchart LR
-    CLI["终端 AI 代理 / finch-hook.sh"] -->|"HTTP JSON (127.0.0.1:27182)"| Bridge["Finch AIAgentBridgeService"]
-    Bridge -->|"实时状态 / 配额"| Island["灵动岛双翼 & AI 代理面板"]
-    Bridge -->|"阻塞等待审批 (wait: true)"| Peek["灵动岛审批卡片（批准 / 拒绝）"]
-    Peek -->|"返回 JSON 决策"| CLI
+    CLI["Local AI agent or script"] -->|"HTTP JSON (127.0.0.1:27182)"| Bridge["Finch bridge"]
+    Bridge -->|"Activity and usage"| Island["Island and AI Agents workspace"]
+    Bridge -->|"Wait for approval (wait: true)"| Card["Approval card: approve or deny"]
+    Card -->|"JSON decision"| CLI
 ```
 
 ```bash
-# 健康检查
+# Check bridge health
 ./Scripts/finch-hook.sh health
 
-# 上报代理会话状态
+# Report session activity
 ./Scripts/finch-hook.sh event "Codex" "main" "running_tool" "Running swift test..." 32000
 
-# 阻塞等待用户在灵动岛点击「批准」或「拒绝」
+# Wait for an approval decision in Finch
 ./Scripts/finch-hook.sh approve "Codex" "Bash" "swift test" "$PWD"
 
-# 上报配额进度（下方为示例数值）
-./Scripts/finch-hook.sh usage "Codex" 0.35 0.22 "2h 后重置"
+# Report usage with example values
+./Scripts/finch-hook.sh usage "Codex" 0.35 0.22 "2h until reset"
 ```
 
-如果 **Finch 设置 → AI 代理** 显示的是备用端口 `27183`，运行脚本时加上 `FINCH_PORT=27183`。`approve` 返回你的决定，由调用方决定是否继续执行命令。
+If **Finch Settings → AI Agents** shows the fallback port `27183`, run the script with `FINCH_PORT=27183`. `approve` returns the decision to the caller, which decides whether to proceed.
 
----
+## Permissions and privacy
 
-## 🔒 权限与隐私
+Finch requires no account and sends no telemetry. Core data is stored in `~/Library/Application Support/Finch/`, and cached lyrics are in `~/Library/Caches/Finch/Lyrics/`. Finch queries Apple iTunes for music metadata and cover art, and LRCLIB for lyrics. Those lookups require an internet connection.
 
-Finch 无账号、无遥测，工作台与用户数据保存在本机：`~/Library/Application Support/Finch/`（歌词缓存位于 `~/Library/Caches/Finch/Lyrics/`）。为匹配歌词和专辑封面，Finch 会向 Apple iTunes 查询音乐元数据，并向 LRCLIB 查询歌词；这些查询需要网络连接。
+| macOS permission | What Finch uses it for | When it is used |
+| --- | --- | --- |
+| **Calendar and Reminders** | Read your schedule, add events, and import incomplete tasks. | When you grant access from Calendar or Widgets. |
+| **Automation (Apple Events)** | Sync the current track and control playback or volume in Spotify or Apple Music. | When you use Lyrics or the volume control. |
+| **Camera** | Show a live, mirrored preview. | While Mirror is open. The camera stops when you leave Mirror or close the workspace. |
+| **Microphone** | Measure microphone levels locally for the prompter's Voice Follow mode. | Only while Voice Follow is enabled. Audio is never recorded or saved. |
 
-| 系统权限 | 用途 | 启用时机 |
-| :--- | :--- | :--- |
-| **日历 / 提醒事项** | 读取系统日程、添加事件，以及导入未完成待办 | 在日历或小组件里主动授权时 |
-| **自动化（AppleEvents）** | 与 Spotify / Apple Music 同步曲目与调节音量 | 使用歌词或音量滑块时 |
-| **摄像头** | 「镜子」页面实时水平镜像 | 仅在「镜子」工作台展开期间开启，离开页面或收起工作台时关闭 |
-| **麦克风** | 提词器「语音跟随」本地实时计算音量起伏 | 仅开启语音跟随时启用，不录音、不落盘 |
+## Build from source
 
----
-
-## 🛠 源码构建与发布
-
-**环境要求**：Apple Silicon Mac、Swift 6.4 和带 macOS 27 SDK 的 Xcode。两种部署目标使用同一套工具链。
+Use an **Apple silicon Mac**, **Swift 6.4**, and **Xcode with the macOS 27 SDK**. Both deployment targets use the same toolchain.
 
 ```bash
 git clone https://github.com/joyayim/Finch.git
 cd Finch
 
-# 在 macOS 14 兼容目标下运行测试
+# Test with the macOS 14 compatibility target
 FINCH_DEPLOYMENT=macos14 swift test
 
-# 默认构建 macOS 27 主版
+# Build the macOS 27 main app
 ./Scripts/build_app.sh
 
-# macOS 26、15、14 请改用：FINCH_DEPLOYMENT=macos14 ./Scripts/build_app.sh
+# For macOS 26, 15, or 14, use: FINCH_DEPLOYMENT=macos14 ./Scripts/build_app.sh
 open build/Finch.app
 ```
 
 <details>
-<summary><strong>维护者打包 DMG 与 Apple Developer ID 公证命令（点击展开）</strong></summary>
+<summary><strong>Package, sign, and notarize a release</strong></summary>
 
 ```bash
-# 打包 macOS 27 主版（默认）
+# Package the macOS 27 main build
 ./Scripts/package_release_dmg.sh
 
-# 打包最低支持 macOS 14 的兼容版
+# Package the macOS 14+ compatibility build
 FINCH_DEPLOYMENT=macos14 ./Scripts/package_release_dmg.sh
 
-# 使用 Apple Developer ID 证书 + Hardened Runtime 签名并自动提交公证
+# Sign with Developer ID and Hardened Runtime, then submit for notarization
 APP_VERSION="1.0.1" \
 BUILD_NUMBER="2" \
 DEVELOPER_ID_APP="Developer ID Application: Your Name (TEAMID)" \
@@ -219,33 +197,34 @@ NOTARY_PROFILE="finch-notary" \
 ./Scripts/package_release_dmg.sh
 ```
 
-权限清单位于 [`Packaging/Finch.entitlements`](Packaging/Finch.entitlements)，品牌原图是 [`finch-logo.jpeg`](finch-logo.jpeg)，macOS 应用图标位于 [`Packaging/AppIcon.icns`](Packaging/AppIcon.icns)，构建脚本位于 [`Scripts/build_app.sh`](Scripts/build_app.sh) 与 [`Scripts/package_release_dmg.sh`](Scripts/package_release_dmg.sh)。
+See the [entitlements](Packaging/Finch.entitlements), [original logo](finch-logo.jpeg), [macOS app icon](Packaging/AppIcon.icns), [build script](Scripts/build_app.sh), and [packaging script](Scripts/package_release_dmg.sh).
 
 </details>
 
----
+## FAQ
 
-## ❓ 常见问题
+- **Finch says it isn't compatible with my macOS version.** Check your Mac's version and chip in **About This Mac** and choose the matching build in the [download table](#download-and-install).
+- **My meetings don't show up.** Open Finch's **Calendar** workspace and grant Calendar access, or check **System Settings → Privacy & Security → Calendars**.
+- **Lyrics don't follow the song that's playing.** Play a track in the Spotify or Apple Music desktop app and allow Automation access if macOS asks.
+- **The island doesn't line up with my screen.** Open **Finch Settings** from the menu bar icon or by right-clicking the island. Adjust the top inset, notch clearance width, and hover delay.
 
-- **首次打开提示「这个版本不能与此版本的 macOS 配合使用」？**
-  在「关于本机」确认系统和芯片，再按[下载表](#-下载与安装)选择安装包。
-- **日历里没有显示我的会议？**
-  点击灵动岛「日历」页顶部的 **「授权日历」**（或在 **系统设置 → 隐私与安全性 → 日历** 勾选 Finch）。
-- **歌词页没有同步到正在播放的歌？**
-  目前支持原生 **Spotify** 与 **Apple Music**；若首次弹出自动化控制权限提示，请点击「允许」。
-- **如何调整灵动岛避让宽度或位置？**
-  点击菜单栏右上角 Finch 图标（或右键灵动岛）→ **Finch 设置…** 即可微调上边距、系统灵动岛避让宽度与悬停延迟。
+## Docs and contributing
 
----
+- [Installation and first launch](docs/INSTALL.md) covers build selection, checksums, and permissions.
+- The [changelog](CHANGELOG.md) records what shipped; the [roadmap](docs/ROADMAP.md) lists ideas under consideration.
+- The [contributing guide](CONTRIBUTING.md) explains how to build, test, and submit changes.
+- See the [code of conduct](CODE_OF_CONDUCT.md) and the [accessibility statement](ACCESSIBILITY.md). Follow the [security policy](SECURITY.md) to report a vulnerability privately.
 
-## 文档与参与
+[MIT + NO CLAUDE](LICENSE) is a custom MIT-based license. It prohibits using covered Finch code or documentation with Anthropic’s Claude models. [MIT permissions](docs/licenses/legacy-mit.txt) granted for earlier versions remain in effect.
 
-- [安装指南与首次启动](docs/INSTALL.md#中文安装指南)：选择安装包、校验下载、排查启动和权限问题。
-- [更新日志](CHANGELOG.md#中文更新日志) · [项目路线图](docs/ROADMAP.md#中文路线图)：查看已发布内容和正在考虑的方向。路线图不承诺具体版本或日期。
-- [贡献指南](CONTRIBUTING.md)：了解如何本地构建、测试和提交改动。
+<p align="center">
+  <a href="https://x.com/imjoyayim">Follow @imjoyayim on X</a> ·
+  <a href="https://xhslink.com/o/7MCxjIFIQDg">Follow @Joya乔亚言 on Xiaohongshu</a>
+</p>
 
-[MIT + NO CLAUDE](LICENSE) 是基于 MIT 的自定义许可证。它禁止将适用的 Finch 代码或文档交给 Anthropic 的 Claude 模型处理，或用于训练、微调和评估这些模型。旧版本已授予的 [MIT 权利](docs/licenses/legacy-mit.txt)继续有效。
-
-欢迎[报告问题](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml)或[提出功能建议](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml)。应用界面支持英语、简体中文、繁體中文和日本語，也可跟随系统。
-
-参与讨论前可以查看[社区行为准则](CODE_OF_CONDUCT.md)。[无障碍说明](ACCESSIBILITY.md#finch-无障碍说明)列出了可用的替代操作和反馈方式；疑似安全问题请按[安全政策](SECURITY.md#报告安全问题)私下报告。
+<p align="center">
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/commit-activity/m/joyayim/Finch?label=commit%20activity&amp;color=1a7f37&amp;style=flat" alt="Commit activity for the past month" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/github/last-commit/joyayim/Finch?label=last%20commit&amp;color=0969da&amp;style=flat" alt="Latest commit" /></a>
+  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=issues%20closed&amp;color=57606a&amp;style=flat" alt="Closed issues" /></a>
+  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=downloads&amp;color=8250df&amp;style=flat" alt="Total release downloads" /></a>
+</p>
