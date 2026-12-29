@@ -28,6 +28,15 @@
 </p>
 
 <p>
+  <a href="#探索工作台">工作台</a> ·
+  <a href="#下载与安装">下载安装</a> ·
+  <a href="#快速上手">快速上手</a> ·
+  <a href="#接入本地-ai-代理">AI 代理桥接</a> ·
+  <a href="#权限与隐私">隐私</a> ·
+  <a href="#从源码构建">构建</a>
+</p>
+
+<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="GitHub 最新发行版" /></a>
   <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 及更新版本；兼容 macOS 14、15 和 26" /></a>
   <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
@@ -37,9 +46,57 @@
 
 </div>
 
-Finch 是用 SwiftUI 和 AppKit 构建的原生 Mac 应用。把鼠标移到屏幕刘海旁，就能查看专注倒计时、下一场会议时间，或者看看 Codex 是否在等待审批。点击展开工作台，按 `Esc` 收起。无需注册账号，核心数据保存在你的 Mac 上。
+## 探索工作台
 
-[下载安装](#下载与安装) · [快速上手](#快速上手) · [工作台](#探索工作台) · [AI 代理桥接](#接入本地-ai-代理) · [隐私](#权限与隐私) · [构建](#从源码构建)
+[工作台](#工作台) · [歌词](#歌词) · [日历](#日历) · [文件仓](#文件仓) · [AI 代理](#ai-代理) · [小组件](#小组件) · [提词器](#提词器) · [镜子](#镜子)
+
+### 工作台
+
+开始专注计时、调节音量，查看 CPU 和内存占用。
+
+[![显示专注计时器、音量控制和系统状态的 Finch 工作台](../assets/features/workspace.webp)](../assets/features/workspace.webp)
+
+### 歌词
+
+实时显示同步歌词，还可以控制 Spotify 或 Apple Music 播放。
+
+[![同步歌词和音乐播放控制](../assets/features/lyrics.webp)](../assets/features/lyrics.webp)
+
+### 日历
+
+浏览日程，一键加入会议。
+
+[![月历、日程和会议链接](../assets/features/calendar.webp)](../assets/features/calendar.webp)
+
+### 文件仓
+
+拖入文件、转换格式、通过 AirDrop 分享，也能查找剪贴板历史。
+
+[![文件仓、Markdown 转 PDF 和 AirDrop](../assets/features/tray.webp)](../assets/features/tray.webp)
+
+### AI 代理
+
+查看本地代理动态，批准或拒绝已接入工具的请求。
+
+[![AI 代理工作台中的 Codex 命令审批](../assets/features/agents.webp)](../assets/features/agents.webp)
+
+### 小组件
+
+勾掉待办、随手记几笔，或运行 macOS 快捷指令。
+
+[![待办、笔记和 macOS 快捷指令](../assets/features/widgets.webp)](../assets/features/widgets.webp)
+
+### 提词器
+
+导入文稿，倒计时后自动滚动，也可以让文字跟着你的声音滚动。
+
+[![提词文稿、滚动模式和速度控制](../assets/features/prompter.webp)](../assets/features/prompter.webp)
+
+### 镜子
+
+会前检查摄像头画面，并调节屏幕补光。
+
+[![镜像摄像头预览和暖色补光](../assets/features/mirror.webp)](../assets/features/mirror.webp)
 
 ## 下载与安装
 
@@ -58,6 +115,8 @@ Finch 是用 SwiftUI 和 AppKit 构建的原生 Mac 应用。把鼠标移到屏�
 
 ## 快速上手
 
+Finch 是用 SwiftUI 和 AppKit 构建的原生 Mac 应用。把鼠标移到屏幕刘海旁，就能查看专注倒计时、下一场会议时间，或者看看 Codex 是否在等待审批。点击展开工作台，按 `Esc` 收起。无需注册账号，核心数据保存在你的 Mac 上。
+
 Finch 会出现在屏幕刘海两侧。没有刘海的屏幕可以在 **Finch 设置 → 通用** 中开启虚拟灵动岛。
 
 | 你想做什么 | 怎么操作 |
@@ -68,59 +127,6 @@ Finch 会出现在屏幕刘海两侧。没有刘海的屏幕可以在 **Finch �
 | **拖入文件** | 从访达把文件拖到屏幕顶部，或在拖动时摇动指针唤出文件仓，然后松手放入接收区。可在 **拖放区** 设置中调整这一操作。 |
 
 在 **Finch 设置** 中可选择灵动岛样式和材质，并调整悬停、手势和导航。应用界面支持英语、简体中文、繁体中文和日语，也可跟随系统语言。
-
-## 探索工作台
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/workspace.webp"><img src="../assets/features/workspace.webp" alt="显示专注计时器、音量控制和系统状态的 Finch 工作台" /></a><br />
-      <strong>工作台</strong><br />
-      开始专注计时、调节音量，查看 CPU 和内存占用。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/lyrics.webp"><img src="../assets/features/lyrics.webp" alt="同步歌词和音乐播放控制" /></a><br />
-      <strong>歌词</strong><br />
-      实时显示同步歌词，还可以控制 Spotify 或 Apple Music 播放。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/calendar.webp"><img src="../assets/features/calendar.webp" alt="月历、日程和会议链接" /></a><br />
-      <strong>日历</strong><br />
-      浏览日程，一键加入会议。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/tray.webp"><img src="../assets/features/tray.webp" alt="文件仓、Markdown 转 PDF 和 AirDrop" /></a><br />
-      <strong>文件仓</strong><br />
-      拖入文件、转换格式、通过 AirDrop 分享，也能查找剪贴板历史。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/agents.webp"><img src="../assets/features/agents.webp" alt="AI 代理工作台中的 Codex 命令审批" /></a><br />
-      <strong>AI 代理</strong><br />
-      查看本地代理动态，批准或拒绝已接入工具的请求。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/widgets.webp"><img src="../assets/features/widgets.webp" alt="待办、笔记和 macOS 快捷指令" /></a><br />
-      <strong>小组件</strong><br />
-      勾掉待办、随手记几笔，或运行 macOS 快捷指令。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/prompter.webp"><img src="../assets/features/prompter.webp" alt="提词文稿、滚动模式和速度控制" /></a><br />
-      <strong>提词器</strong><br />
-      导入文稿，倒计时后自动滚动，也可以让文字跟着你的声音滚动。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/mirror.webp"><img src="../assets/features/mirror.webp" alt="镜像摄像头预览和暖色补光" /></a><br />
-      <strong>镜子</strong><br />
-      会前检查摄像头画面，并调节屏幕补光。
-    </td>
-  </tr>
-</table>
 
 ## 接入本地 AI 代理
 

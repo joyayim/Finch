@@ -28,6 +28,15 @@
 </p>
 
 <p>
+  <a href="#explore-the-workspaces">Workspaces</a> ·
+  <a href="#download-and-install">Install</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#connect-local-ai-agents">AI agent bridge</a> ·
+  <a href="#permissions-and-privacy">Privacy</a> ·
+  <a href="#build-from-source">Build</a>
+</p>
+
+<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="Latest GitHub release" /></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 and later; compatibility build for macOS 14, 15, and 26" /></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple silicon" /></a>
@@ -37,9 +46,57 @@
 
 </div>
 
-Finch is a native Mac app built with SwiftUI and AppKit. Hover by the notch to check your focus timer, see when your next meeting starts, or find out whether Codex needs approval. Click to open the workspace and press `Esc` to close it. No account is required, and core data stays on your Mac.
+## Explore the workspaces
 
-[Install](#download-and-install) · [Get started](#get-started) · [Workspaces](#explore-the-workspaces) · [AI agent bridge](#connect-local-ai-agents) · [Privacy](#permissions-and-privacy) · [Build](#build-from-source)
+[Workspace](#workspace) · [Lyrics](#lyrics) · [Calendar](#calendar) · [Tray](#tray) · [AI Agents](#ai-agents) · [Widgets](#widgets) · [Prompter](#prompter) · [Mirror](#mirror)
+
+### Workspace
+
+Start a focus timer, adjust volume, and check CPU and memory usage.
+
+[![Finch workspace with a focus timer, volume controls, and system stats](docs/assets/features/workspace.webp)](docs/assets/features/workspace.webp)
+
+### Lyrics
+
+Follow synced lyrics and control playback in Spotify or Apple Music.
+
+[![Synced lyrics and music playback controls](docs/assets/features/lyrics.webp)](docs/assets/features/lyrics.webp)
+
+### Calendar
+
+Browse your schedule and join a meeting in one click.
+
+[![Monthly calendar, events, and a meeting link](docs/assets/features/calendar.webp)](docs/assets/features/calendar.webp)
+
+### Tray
+
+Drop files, convert formats, share over AirDrop, and find items in your clipboard history.
+
+[![File tray, Markdown to PDF conversion, and AirDrop](docs/assets/features/tray.webp)](docs/assets/features/tray.webp)
+
+### AI Agents
+
+Watch local agent activity and approve or deny requests from connected tools.
+
+[![Codex command approval in the AI Agents workspace](docs/assets/features/agents.webp)](docs/assets/features/agents.webp)
+
+### Widgets
+
+Check off tasks, jot down a note, or run a macOS shortcut.
+
+[![To-dos, notes, and macOS Shortcuts](docs/assets/features/widgets.webp)](docs/assets/features/widgets.webp)
+
+### Prompter
+
+Import a script and scroll automatically after a countdown, or have the text follow your voice.
+
+[![Prompter script, scrolling modes, and speed controls](docs/assets/features/prompter.webp)](docs/assets/features/prompter.webp)
+
+### Mirror
+
+Check your camera before a meeting and adjust the screen's fill light.
+
+[![Mirrored camera preview and a warm fill light](docs/assets/features/mirror.webp)](docs/assets/features/mirror.webp)
 
 ## Download and install
 
@@ -58,6 +115,8 @@ Open the DMG, drag `Finch.app` into **Applications**, then open it from there. S
 
 ## Get started
 
+Finch is a native Mac app built with SwiftUI and AppKit. Hover by the notch to check your focus timer, see when your next meeting starts, or find out whether Codex needs approval. Click to open the workspace and press `Esc` to close it. No account is required, and core data stays on your Mac.
+
 Finch appears on either side of the notch. On a screen without a notch, turn on the virtual island in **Finch Settings → General**.
 
 | To… | Do this |
@@ -68,59 +127,6 @@ Finch appears on either side of the notch. On a screen without a notch, turn on 
 | **Drop a file** | Drag a file from Finder to the top of the screen, or shake the pointer while dragging to bring up the tray, then drop it in the target. You can change this behavior in **Drop Zone** settings. |
 
 In **Finch Settings**, choose an island style and material, then adjust hover, gestures, and navigation. The interface supports English, Simplified Chinese, Traditional Chinese, and Japanese, and can follow your system language.
-
-## Explore the workspaces
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/workspace.webp"><img src="docs/assets/features/workspace.webp" alt="Finch workspace with a focus timer, volume controls, and system stats" /></a><br />
-      <strong>Workspace</strong><br />
-      Start a focus timer, adjust volume, and check CPU and memory usage.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/lyrics.webp"><img src="docs/assets/features/lyrics.webp" alt="Synced lyrics and music playback controls" /></a><br />
-      <strong>Lyrics</strong><br />
-      Follow synced lyrics and control playback in Spotify or Apple Music.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/calendar.webp"><img src="docs/assets/features/calendar.webp" alt="Monthly calendar, events, and a meeting link" /></a><br />
-      <strong>Calendar</strong><br />
-      Browse your schedule and join a meeting in one click.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/tray.webp"><img src="docs/assets/features/tray.webp" alt="File tray, Markdown to PDF conversion, and AirDrop" /></a><br />
-      <strong>Tray</strong><br />
-      Drop files, convert formats, share over AirDrop, and find items in your clipboard history.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/agents.webp"><img src="docs/assets/features/agents.webp" alt="Codex command approval in the AI Agents workspace" /></a><br />
-      <strong>AI Agents</strong><br />
-      Watch local agent activity and approve or deny requests from connected tools.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/widgets.webp"><img src="docs/assets/features/widgets.webp" alt="To-dos, notes, and macOS Shortcuts" /></a><br />
-      <strong>Widgets</strong><br />
-      Check off tasks, jot down a note, or run a macOS shortcut.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/prompter.webp"><img src="docs/assets/features/prompter.webp" alt="Prompter script, scrolling modes, and speed controls" /></a><br />
-      <strong>Prompter</strong><br />
-      Import a script and scroll automatically after a countdown, or have the text follow your voice.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/assets/features/mirror.webp"><img src="docs/assets/features/mirror.webp" alt="Mirrored camera preview and a warm fill light" /></a><br />
-      <strong>Mirror</strong><br />
-      Check your camera before a meeting and adjust the screen's fill light.
-    </td>
-  </tr>
-</table>
 
 ## Connect local AI agents
 

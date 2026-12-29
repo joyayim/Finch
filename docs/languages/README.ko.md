@@ -28,6 +28,15 @@
 </p>
 
 <p>
+  <a href="#작업-공간-둘러보기">작업 공간</a> ·
+  <a href="#다운로드-및-설치">설치</a> ·
+  <a href="#시작하기">시작하기</a> ·
+  <a href="#로컬-ai-에이전트-연결">AI 에이전트 브리지</a> ·
+  <a href="#권한-및-개인정보-보호">개인정보 보호</a> ·
+  <a href="#소스에서-빌드">빌드</a>
+</p>
+
+<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="GitHub 최신 릴리스" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 이상 기본판과 macOS 14, 15, 26 호환판" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple Silicon" /></a>
@@ -37,9 +46,57 @@
 
 </div>
 
-Finch는 SwiftUI와 AppKit으로 만든 네이티브 Mac 앱입니다. 노치 옆에 포인터를 올려 집중 타이머, 다음 회의 시작 시각, Codex의 승인 대기 여부를 확인하세요. 클릭하면 작업 공간이 열리고 `Esc`를 누르면 닫힙니다. 계정이 필요 없으며 주요 데이터는 Mac에 저장됩니다.
+## 작업 공간 둘러보기
 
-[설치](#다운로드-및-설치) · [시작하기](#시작하기) · [작업 공간](#작업-공간-둘러보기) · [AI 에이전트 브리지](#로컬-ai-에이전트-연결) · [개인정보 보호](#권한-및-개인정보-보호) · [빌드](#소스에서-빌드)
+[작업 공간](#작업-공간) · [가사](#가사) · [캘린더](#캘린더) · [트레이](#트레이) · [AI 에이전트](#ai-에이전트) · [위젯](#위젯) · [프롬프터](#프롬프터) · [미러](#미러)
+
+### 작업 공간
+
+집중 타이머를 시작하고 음량을 조절하거나 CPU와 메모리 사용량을 확인하세요.
+
+[![집중 타이머, 음량 조절, 시스템 상태를 보여 주는 Finch 작업 공간](../assets/features/workspace.webp)](../assets/features/workspace.webp)
+
+### 가사
+
+Spotify 또는 Apple Music에서 재생에 맞춰 가사를 보고 음악을 제어하세요.
+
+[![재생에 맞춰 표시되는 가사와 재생 제어](../assets/features/lyrics.webp)](../assets/features/lyrics.webp)
+
+### 캘린더
+
+일정을 살펴보고 한 번의 클릭으로 회의에 참여하세요.
+
+[![월간 캘린더, 일정, 회의 링크](../assets/features/calendar.webp)](../assets/features/calendar.webp)
+
+### 트레이
+
+파일을 놓고 형식을 변환하거나 AirDrop으로 공유하세요. 클립보드 기록에서도 항목을 찾을 수 있습니다.
+
+[![파일 트레이, Markdown에서 PDF로 변환, AirDrop](../assets/features/tray.webp)](../assets/features/tray.webp)
+
+### AI 에이전트
+
+로컬 에이전트의 활동을 보고 연동된 도구의 요청을 승인하거나 거부하세요.
+
+[![AI 에이전트 작업 공간의 Codex 명령 승인 요청](../assets/features/agents.webp)](../assets/features/agents.webp)
+
+### 위젯
+
+할 일을 완료로 표시하고 메모를 남기거나 macOS 단축어를 실행하세요.
+
+[![할 일, 메모, macOS 단축어](../assets/features/widgets.webp)](../assets/features/widgets.webp)
+
+### 프롬프터
+
+원고를 불러와 카운트다운 뒤 자동으로 스크롤하거나 읽는 목소리에 맞춰 글을 움직일 수 있습니다.
+
+[![프롬프터 원고, 스크롤 모드, 속도 조절](../assets/features/prompter.webp)](../assets/features/prompter.webp)
+
+### 미러
+
+회의 전에 카메라 화면을 확인하고 화면의 보조 조명을 조절하세요.
+
+[![좌우 반전 카메라 미리 보기와 따뜻한 보조 조명](../assets/features/mirror.webp)](../assets/features/mirror.webp)
 
 ## 다운로드 및 설치
 
@@ -58,6 +115,8 @@ DMG를 열고 `Finch.app`을 **응용 프로그램** 폴더로 드래그한 뒤 
 
 ## 시작하기
 
+Finch는 SwiftUI와 AppKit으로 만든 네이티브 Mac 앱입니다. 노치 옆에 포인터를 올려 집중 타이머, 다음 회의 시작 시각, Codex의 승인 대기 여부를 확인하세요. 클릭하면 작업 공간이 열리고 `Esc`를 누르면 닫힙니다. 계정이 필요 없으며 주요 데이터는 Mac에 저장됩니다.
+
 Finch는 노치 양옆에 나타납니다. 노치가 없는 화면에서는 **Finch 설정 → 일반**에서 가상 아일랜드를 켜세요.
 
 | 하고 싶은 일 | 방법 |
@@ -68,59 +127,6 @@ Finch는 노치 양옆에 나타납니다. 노치가 없는 화면에서는 **Fi
 | **파일 놓기** | Finder에서 파일을 화면 상단으로 드래그하거나, 드래그하는 동안 포인터를 흔들어 트레이를 띄운 뒤 표시된 곳에 놓으세요. **드롭 영역** 설정에서 이 동작을 바꿀 수 있습니다. |
 
 **Finch 설정**에서 아일랜드 스타일과 소재를 고르고, 포인터를 올렸을 때의 동작과 제스처, 탐색 방식을 조정할 수 있습니다. 앱은 영어, 중국어 간체, 중국어 번체, 일본어를 지원하며 시스템 언어를 따르도록 설정할 수도 있습니다.
-
-## 작업 공간 둘러보기
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/workspace.webp"><img src="../assets/features/workspace.webp" alt="집중 타이머, 음량 조절, 시스템 상태를 보여 주는 Finch 작업 공간" /></a><br />
-      <strong>작업 공간</strong><br />
-      집중 타이머를 시작하고 음량을 조절하거나 CPU와 메모리 사용량을 확인하세요.
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/lyrics.webp"><img src="../assets/features/lyrics.webp" alt="재생에 맞춰 표시되는 가사와 재생 제어" /></a><br />
-      <strong>가사</strong><br />
-      Spotify 또는 Apple Music에서 재생에 맞춰 가사를 보고 음악을 제어하세요.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/calendar.webp"><img src="../assets/features/calendar.webp" alt="월간 캘린더, 일정, 회의 링크" /></a><br />
-      <strong>캘린더</strong><br />
-      일정을 살펴보고 한 번의 클릭으로 회의에 참여하세요.
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/tray.webp"><img src="../assets/features/tray.webp" alt="파일 트레이, Markdown에서 PDF로 변환, AirDrop" /></a><br />
-      <strong>트레이</strong><br />
-      파일을 놓고 형식을 변환하거나 AirDrop으로 공유하세요. 클립보드 기록에서도 항목을 찾을 수 있습니다.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/agents.webp"><img src="../assets/features/agents.webp" alt="AI 에이전트 작업 공간의 Codex 명령 승인 요청" /></a><br />
-      <strong>AI 에이전트</strong><br />
-      로컬 에이전트의 활동을 보고 연동된 도구의 요청을 승인하거나 거부하세요.
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/widgets.webp"><img src="../assets/features/widgets.webp" alt="할 일, 메모, macOS 단축어" /></a><br />
-      <strong>위젯</strong><br />
-      할 일을 완료로 표시하고 메모를 남기거나 macOS 단축어를 실행하세요.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/prompter.webp"><img src="../assets/features/prompter.webp" alt="프롬프터 원고, 스크롤 모드, 속도 조절" /></a><br />
-      <strong>프롬프터</strong><br />
-      원고를 불러와 카운트다운 뒤 자동으로 스크롤하거나 읽는 목소리에 맞춰 글을 움직일 수 있습니다.
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/mirror.webp"><img src="../assets/features/mirror.webp" alt="좌우 반전 카메라 미리 보기와 따뜻한 보조 조명" /></a><br />
-      <strong>미러</strong><br />
-      회의 전에 카메라 화면을 확인하고 화면의 보조 조명을 조절하세요.
-    </td>
-  </tr>
-</table>
 
 ## 로컬 AI 에이전트 연결
 

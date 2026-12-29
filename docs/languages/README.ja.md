@@ -28,6 +28,15 @@
 </p>
 
 <p>
+  <a href="#ワークスペース一覧">ワークスペース</a> ·
+  <a href="#ダウンロードとインストール">インストール</a> ·
+  <a href="#基本操作">基本操作</a> ·
+  <a href="#ローカル-ai-エージェントの接続">AI エージェントブリッジ</a> ·
+  <a href="#権限とプライバシー">プライバシー</a> ·
+  <a href="#ソースからビルド">ビルド</a>
+</p>
+
+<p>
   <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat" alt="GitHub の最新リリース" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 以降向けの標準版と、macOS 14、15、26 向けの互換版" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple シリコン" /></a>
@@ -37,9 +46,57 @@
 
 </div>
 
-Finch は SwiftUI と AppKit で作られたネイティブ Mac アプリです。ノッチのそばにポインタを合わせると、集中タイマーの残り時間、次の会議の開始時刻、Codex の承認待ちをすぐに確認できます。クリックでワークスペースを開き、`Esc` で閉じます。アカウントは不要で、主なデータは Mac に保存されます。
+## ワークスペース一覧
 
-[インストール](#ダウンロードとインストール) · [基本操作](#基本操作) · [ワークスペース](#ワークスペース一覧) · [AI エージェントブリッジ](#ローカル-ai-エージェントの接続) · [プライバシー](#権限とプライバシー) · [ビルド](#ソースからビルド)
+[ワークスペース](#ワークスペース) · [歌詞](#歌詞) · [カレンダー](#カレンダー) · [トレイ](#トレイ) · [AI エージェント](#ai-エージェント) · [ウィジェット](#ウィジェット) · [プロンプター](#プロンプター) · [ミラー](#ミラー)
+
+### ワークスペース
+
+集中タイマーを開始し、音量を調整したり、CPU とメモリの使用量を確認したりできます。
+
+[![集中タイマー、音量操作、システム状況を表示した Finch ワークスペース](../assets/features/workspace.webp)](../assets/features/workspace.webp)
+
+### 歌詞
+
+Spotify や Apple Music の再生に合わせて歌詞を表示し、再生を操作できます。
+
+[![同期歌詞と音楽の再生コントロール](../assets/features/lyrics.webp)](../assets/features/lyrics.webp)
+
+### カレンダー
+
+予定を確認し、ワンクリックで会議に参加できます。
+
+[![月間カレンダー、予定、会議リンク](../assets/features/calendar.webp)](../assets/features/calendar.webp)
+
+### トレイ
+
+ファイルのドロップや形式変換、AirDrop での共有、クリップボード履歴の検索ができます。
+
+[![ファイルトレイ、Markdown から PDF への変換、AirDrop](../assets/features/tray.webp)](../assets/features/tray.webp)
+
+### AI エージェント
+
+ローカルのエージェントの状況を確認し、連携したツールからのリクエストを承認または拒否できます。
+
+[![AI エージェントのワークスペースで Codex のコマンドを承認する画面](../assets/features/agents.webp)](../assets/features/agents.webp)
+
+### ウィジェット
+
+タスクを完了にしたり、メモを書いたり、macOS のショートカットを実行したりできます。
+
+[![タスク、メモ、macOS のショートカット](../assets/features/widgets.webp)](../assets/features/widgets.webp)
+
+### プロンプター
+
+原稿を読み込み、カウントダウン後に自動でスクロールさせたり、話すペースに合わせてスクロールさせたりできます。
+
+[![プロンプターの原稿、スクロールモード、速度調整](../assets/features/prompter.webp)](../assets/features/prompter.webp)
+
+### ミラー
+
+会議の前にカメラ映りを確認し、画面の補助ライトを調整できます。
+
+[![左右反転したカメラプレビューと暖色の補助ライト](../assets/features/mirror.webp)](../assets/features/mirror.webp)
 
 ## ダウンロードとインストール
 
@@ -58,6 +115,8 @@ DMG を開き、`Finch.app` を**アプリケーション**フォルダにドラ
 
 ## 基本操作
 
+Finch は SwiftUI と AppKit で作られたネイティブ Mac アプリです。ノッチのそばにポインタを合わせると、集中タイマーの残り時間、次の会議の開始時刻、Codex の承認待ちをすぐに確認できます。クリックでワークスペースを開き、`Esc` で閉じます。アカウントは不要で、主なデータは Mac に保存されます。
+
 Finch はノッチの左右に表示されます。ノッチのない画面では、**Finch 設定 → 一般**から仮想アイランドを有効にできます。
 
 | 目的 | 操作 |
@@ -68,59 +127,6 @@ Finch はノッチの左右に表示されます。ノッチのない画面で�
 | **ファイルをドロップする** | Finder から画面上部にファイルをドラッグします。ドラッグ中にポインタを振ってトレイを表示することもできます。表示された領域にファイルをドロップします。この動作は**ドロップゾーン**の設定で変更できます。 |
 
 **Finch 設定**では、アイランドのスタイルや素材を選び、ホバー、ジェスチャー、ナビゲーションを調整できます。アプリの表示言語は英語、中国語（簡体字・繁体字）、日本語に対応し、システムの言語にも合わせられます。
-
-## ワークスペース一覧
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/workspace.webp"><img src="../assets/features/workspace.webp" alt="集中タイマー、音量操作、システム状況を表示した Finch ワークスペース" /></a><br />
-      <strong>ワークスペース</strong><br />
-      集中タイマーを開始し、音量を調整したり、CPU とメモリの使用量を確認したりできます。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/lyrics.webp"><img src="../assets/features/lyrics.webp" alt="同期歌詞と音楽の再生コントロール" /></a><br />
-      <strong>歌詞</strong><br />
-      Spotify や Apple Music の再生に合わせて歌詞を表示し、再生を操作できます。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/calendar.webp"><img src="../assets/features/calendar.webp" alt="月間カレンダー、予定、会議リンク" /></a><br />
-      <strong>カレンダー</strong><br />
-      予定を確認し、ワンクリックで会議に参加できます。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/tray.webp"><img src="../assets/features/tray.webp" alt="ファイルトレイ、Markdown から PDF への変換、AirDrop" /></a><br />
-      <strong>トレイ</strong><br />
-      ファイルのドロップや形式変換、AirDrop での共有、クリップボード履歴の検索ができます。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/agents.webp"><img src="../assets/features/agents.webp" alt="AI エージェントのワークスペースで Codex のコマンドを承認する画面" /></a><br />
-      <strong>AI エージェント</strong><br />
-      ローカルのエージェントの状況を確認し、連携したツールからのリクエストを承認または拒否できます。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/widgets.webp"><img src="../assets/features/widgets.webp" alt="タスク、メモ、macOS のショートカット" /></a><br />
-      <strong>ウィジェット</strong><br />
-      タスクを完了にしたり、メモを書いたり、macOS のショートカットを実行したりできます。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="../assets/features/prompter.webp"><img src="../assets/features/prompter.webp" alt="プロンプターの原稿、スクロールモード、速度調整" /></a><br />
-      <strong>プロンプター</strong><br />
-      原稿を読み込み、カウントダウン後に自動でスクロールさせたり、話すペースに合わせてスクロールさせたりできます。
-    </td>
-    <td width="50%" valign="top">
-      <a href="../assets/features/mirror.webp"><img src="../assets/features/mirror.webp" alt="左右反転したカメラプレビューと暖色の補助ライト" /></a><br />
-      <strong>ミラー</strong><br />
-      会議の前にカメラ映りを確認し、画面の補助ライトを調整できます。
-    </td>
-  </tr>
-</table>
 
 ## ローカル AI エージェントの接続
 
