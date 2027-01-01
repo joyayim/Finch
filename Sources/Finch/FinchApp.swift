@@ -19,6 +19,7 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        FinchEditMenu.install()
 
         let state = AppState(startServices: true)
         self.appState = state
@@ -67,6 +68,14 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
         let lang = appState.resolvedLanguage
         let menu = NSMenu()
 
+        let launcherItem = menu.addItem(
+            withTitle: L10n.launcherTitle(lang),
+            action: #selector(toggleLauncher),
+            keyEquivalent: panelController.isLauncherHotKeyRegistered ? " " : ""
+        )
+        launcherItem.target = self
+        launcherItem.keyEquivalentModifierMask = [.command, .shift]
+
         menu.addItem(withTitle: L10n.menuToggleIsland(lang), action: #selector(toggleIsland), keyEquivalent: "i").target = self
         menu.addItem(.separator())
 
@@ -107,6 +116,10 @@ final class FinchAppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: L10n.menuQuit(lang), action: #selector(quitApp), keyEquivalent: "q").target = self
 
         item.menu = menu
+    }
+
+    @objc private func toggleLauncher() {
+        appState.toggleLauncher()
     }
 
     @objc private func toggleIsland() {

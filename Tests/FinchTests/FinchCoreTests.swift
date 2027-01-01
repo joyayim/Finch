@@ -299,14 +299,23 @@ struct FinchCoreTests {
     @MainActor
     func testAIAgentBridgeHTTP() async throws {
         let testPort: UInt16 = 27991
-        let bridge = AIAgentBridgeService(port: testPort)
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("finch-agent-bridge-test-\(UUID().uuidString)", isDirectory: true)
+        let fixture = AgentSubscriptionFixture()
+        let subscription = fixture.subscription()
+        let observability = AgentObservabilityService(
+            storageURL: directory.appendingPathComponent("traces.json"), subscription: subscription
+        )
+        observability.setPayloadCaptureEnabled(true)
+        let bridge = AIAgentBridgeService(port: testPort, storageDirectory: directory, observability: observability)
+        defer { try? FileManager.default.removeItem(at: directory) }
         bridge.setDemoMode(false)
 
         var triggeredPeek = false
         bridge.onApprovalRequested = { _ in
             triggeredPeek = true
         }
-        bridge.startServer(port: testPort)
+        bridge.startServer(port: testPort, scanLocalProcesses: false)
         defer { bridge.stopServer() }
 
         // Wait briefly for NWListener ready
@@ -322,9 +331,23 @@ struct FinchCoreTests {
         eventReq.httpMethod = "POST"
         eventReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
         eventReq.httpBody = Data(#"{"agent":"Claude Code","session":"test-run","status":"running_tool","detail":"Testing","tokensUsed":1200}"#.utf8)
-        let (_, eventResp) = try await URLSession.shared.data(for: eventReq)
+        let (freeData, eventResp) = try await URLSession.shared.data(for: eventReq)
         #expect((eventResp as? HTTPURLResponse)?.statusCode == 200)
+        #expect(String(decoding: freeData, as: UTF8.self).contains("\"traceCaptured\":false"))
         #expect(bridge.activeSessions.contains(where: { $0.session == "test-run" }))
+        #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("traces.json").path))
+
+        try subscription.importReceipt(fixture.receipt())
+        let traceID = UUID()
+        eventReq.httpBody = Data(#"{"agent":"Claude Code","session":"test-run","status":"completed","traceId":"\#(traceID.uuidString)","traceEnd":true,"kind":"generation","input":"Test input","output":"Test output","model":"test-model","tokens":12}"#.utf8)
+        let (paidData, paidResponse) = try await URLSession.shared.data(for: eventReq)
+        #expect((paidResponse as? HTTPURLResponse)?.statusCode == 200)
+        #expect(String(decoding: paidData, as: UTF8.self).contains("\"traceCaptured\":true"))
+        let trace = try #require(observability.traces.first)
+        #expect(trace.id == traceID && trace.isComplete && trace.totalTokens == 12)
+        #expect(trace.observations.first?.output == "Test output")
+        try subscription.removeReceipt()
+        #expect(observability.traces.isEmpty)
 
         // 2. Send blocking approval (wait: true)
         let approvalURL = URL(string: "http://127.0.0.1:\(testPort)/api/agent/approval")!

@@ -67,7 +67,7 @@ public struct DynamicIslandRootView: View {
                 // Unified Single-Shell Liquid Bloom container (Peek <-> Expanded morph seamlessly in-place!)
                 VStack(spacing: 10) {
                     morphingIslandShell
-                    if appState.expansionMode == .expanded {
+                    if appState.expansionMode == .expanded && !appState.isLauncherPresented {
                         floatingBottomDockContainer
                             .transition(
                                 .asymmetric(
@@ -77,7 +77,7 @@ public struct DynamicIslandRootView: View {
                             )
                     }
                 }
-                .gesture(verticalCollapseGesture)
+                .gesture(verticalCollapseGesture, including: appState.isLauncherPresented ? .subviews : .all)
                 .contextMenu { contextMenuItems }
                 .padding(.top, appState.expandedTopOffset)
                 .offset(
@@ -99,6 +99,17 @@ public struct DynamicIslandRootView: View {
     }
 
     // Unified persistent morphing card container for both Peek and Expanded modes
+    @Environment(\.accessibilityReduceMotion) private var reduceResponseMotion
+
+    private var showsAgentProcessingGlow: Bool {
+        if appState.expansionMode == .peek {
+            guard case .agentSession = appState.activePeekContent ?? appState.resolvedPeekContent() else { return false }
+            return appState.hasProcessingAgent
+        }
+        if appState.isLauncherPresented { return appState.isLauncherAgentProcessing }
+        return appState.selectedTab == .agents && appState.hasProcessingAgent
+    }
+
     private var morphingIslandShell: some View {
         let size = appState.currentIslandSize()
         return Group {
@@ -109,6 +120,24 @@ public struct DynamicIslandRootView: View {
                         appState.expandFromActivePeek()
                     }
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            } else if appState.isLauncherPresented {
+                IslandLauncherView(
+                    language: lang,
+                    searchService: appState.launcherSearchService,
+                    onClose: { appState.dismissLauncher() },
+                    onCommand: { appState.runLauncherCommand($0) },
+                    onOpenAISettings: { appState.openSettingsFromDock(selecting: .general) },
+                    initialScope: appState.launcherInitialScope,
+                    readNowPlaying: { await appState.nowPlaying.readForLauncher() },
+                    onLocalReadActivityChanged: { appState.isLauncherReadingLocalContext = $0 },
+                    onAgentProcessingChanged: { isProcessing in
+                        if appState.isLauncherPresented { appState.isLauncherAgentProcessing = isProcessing }
+                    },
+                    onResponseLayoutChanged: { layout in
+                        if appState.isLauncherPresented { appState.launcherAIResponseLayout = layout }
+                    }
+                )
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
             } else {
                 expandedTabContent
                     .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
@@ -117,7 +146,14 @@ public struct DynamicIslandRootView: View {
         .frame(width: size.width, height: size.height)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .background(IslandMaterialBackground(theme: appState.materialTheme, cornerRadius: 28))
-        .simultaneousGesture(horizontalTabSwipeGesture)
+        .overlay {
+            if showsAgentProcessingGlow {
+                FinchEdgeGlow(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), intensity: .prominent)
+            }
+        }
+        .animation(reduceResponseMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86),
+                   value: appState.launcherAIResponseLayout?.size)
+        .simultaneousGesture(horizontalTabSwipeGesture, including: appState.isLauncherPresented ? .subviews : .all)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: appState.selectedTab)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: appState.lyricsImmersiveMode)
         .animation(.spring(response: 0.36, dampingFraction: 0.80), value: appState.expansionMode)
@@ -217,6 +253,15 @@ public struct DynamicIslandRootView: View {
             let collapseSlotIndex = settingsSlotIndex + (appState.showSettingsInDock ? 1 : 0)
 
             HStack(spacing: 4 * scale) {
+                dockUtilityButton(
+                    systemImage: "magnifyingglass",
+                    foreground: Color(hex: "#8BD8B5"),
+                    backgroundOpacity: appState.hoveredDockSlotIndex == -1 ? 0.18 : 0.08,
+                    slotIndex: -1,
+                    dockScale: scale,
+                    tooltip: L10n.launcherTitle(lang),
+                    action: { appState.toggleLauncher() }
+                )
                 ForEach(appState.dockTabs) { tab in
                     let slotIndex = appState.dockTabs.firstIndex(of: tab) ?? 0
                     dockPillItem(tab, slotIndex: slotIndex, dockScale: scale)
@@ -327,6 +372,7 @@ public struct DynamicIslandRootView: View {
             }
         }
         .help(tooltip)
+        .accessibilityLabel(tooltip)
     }
 
     private func dockPillItem(_ tab: IslandTab, slotIndex: Int, dockScale: CGFloat) -> some View {
@@ -688,6 +734,7 @@ public struct DynamicIslandRootView: View {
 
     @ViewBuilder
     private var contextMenuItems: some View {
+        Button(L10n.launcherTitle(lang)) { appState.toggleLauncher() }
         Button(appState.expansionMode == .expanded ? L10n.menuCollapseFinch(lang) : L10n.menuExpandFinch(lang)) {
             appState.toggleExpand()
         }

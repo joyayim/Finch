@@ -77,6 +77,98 @@ public struct BehindWindowBlurView: NSViewRepresentable {
     }
 }
 
+/// A decorative rim that is mounted only while an agent is processing.
+struct FinchEdgeGlow<Outline: InsettableShape>: View {
+    enum Intensity {
+        case standard
+        case prominent
+
+        var rimOpacity: Double {
+            switch self {
+            case .standard: 0.65
+            case .prominent: 0.82
+            }
+        }
+
+        var haloOpacity: Double {
+            switch self {
+            case .standard: 0.48
+            case .prominent: 0.72
+            }
+        }
+
+        var haloWidth: CGFloat {
+            switch self {
+            case .standard: 3.6
+            case .prominent: 5.2
+            }
+        }
+
+        var haloBlur: CGFloat {
+            switch self {
+            case .standard: 3.2
+            case .prominent: 5.2
+            }
+        }
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let shape: Outline
+    let intensity: Intensity
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                edge(rotation: 0, pulse: 0.5)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 24)) { context in
+                    let phase = context.date.timeIntervalSinceReferenceDate
+                        .truncatingRemainder(dividingBy: 6) * (2 * Double.pi / 6)
+                    edge(rotation: 16 * sin(phase), pulse: 0.5 + 0.5 * sin(phase))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private static var palette: [Gradient.Stop] {
+        [
+            .init(color: Color(hex: "#9D88F5"), location: 0.00),
+            .init(color: Color(hex: "#DC8AD4"), location: 0.12),
+            .init(color: Color(hex: "#CE8E94"), location: 0.25),
+            .init(color: Color(hex: "#E3B383"), location: 0.37),
+            .init(color: Color(hex: "#6AB1A6"), location: 0.49),
+            .init(color: Color(hex: "#58D7C2"), location: 0.60),
+            .init(color: Color(hex: "#6BADE0"), location: 0.76),
+            .init(color: Color(hex: "#9D88F5"), location: 0.94),
+            .init(color: Color(hex: "#9D88F5"), location: 1.00)
+        ]
+    }
+
+    private func edge(rotation: Double, pulse: Double) -> some View {
+        let spectrum = AngularGradient(
+            stops: Self.palette,
+            center: .center,
+            startAngle: .degrees(rotation),
+            endAngle: .degrees(rotation + 360)
+        )
+
+        return ZStack {
+            shape
+                .stroke(spectrum, lineWidth: intensity.haloWidth + CGFloat(pulse))
+                .blur(radius: intensity.haloBlur + CGFloat(pulse))
+                .opacity(intensity.haloOpacity + 0.09 * pulse)
+
+            shape.strokeBorder(spectrum, lineWidth: 0.95)
+                .opacity(intensity.rimOpacity + 0.06 * pulse)
+
+            shape.strokeBorder(.white.opacity(0.13), lineWidth: 0.5)
+        }
+    }
+}
+
 public struct IslandMaterialBackground: View {
     public let theme: MaterialTheme
     public let cornerRadius: CGFloat

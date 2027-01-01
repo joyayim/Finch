@@ -313,6 +313,19 @@ public final class AppState {
     // Expansion & navigation state
     public var expansionMode: ExpansionMode = .compact
     public var selectedTab: IslandTab = .finch
+    public private(set) var isLauncherPresented = false {
+        didSet {
+            if oldValue != isLauncherPresented {
+                onLauncherPresentationChanged?(isLauncherPresented)
+            }
+        }
+    }
+    var launcherAIResponseLayout: LauncherAIResponseLayout?
+    private(set) var launcherInitialScope: LauncherSearchScope = .all
+    var isLauncherAgentProcessing = false
+    private var launcherReturnsToWorkspace = false
+    @ObservationIgnored var isLauncherReadingLocalContext = false
+    @ObservationIgnored private var launcherServices: [ResolvedLanguage: LauncherSearchService] = [:]
     public var isPinnedByTouchOrClick: Bool = false
     public var isLockedOpen: Bool = false
     public var lastInteractionWasDirectTouch: Bool = false
@@ -546,12 +559,21 @@ public final class AppState {
     public var onLanguageChanged: (() -> Void)?
     public var onMenuBarVisibilityChanged: (() -> Void)?
     public var onWindowBehaviorChanged: (() -> Void)?
+    var onLauncherPresentationChanged: ((Bool) -> Void)?
 
     // Services (owned cleanly on MainActor)
     public let nowPlaying = NowPlayingService()
     public let calendar = CalendarService()
     public let trayAndClipboard = TrayAndClipboardService()
-    public let aiAgents = AIAgentBridgeService()
+    public let aiAgents: AIAgentBridgeService
+    public let agentSubscription: AgentSubscriptionService
+    public let agentObservability: AgentObservabilityService
+    public var agentTracePayloadCaptureEnabled: Bool {
+        didSet {
+            defaults.set(agentTracePayloadCaptureEnabled, forKey: Keys.agentTracePayloadCaptureEnabled)
+            agentObservability.setPayloadCaptureEnabled(agentTracePayloadCaptureEnabled)
+        }
+    }
     public let prompter = PrompterService()
     public let mirror = MirrorCameraService()
     public let systemActivity = SystemLiveActivityService()
@@ -601,10 +623,19 @@ public final class AppState {
         static let demoModeEnabled = "finch.demoModeEnabled"
         static let realDataMigratedV1 = "finch.realDataMigratedV1"
         static let enabledWidgets = "finch.enabledWidgets"
+        static let agentTracePayloadCaptureEnabled = "finch.agentTracePayloadCaptureEnabled"
     }
 
     public init(defaults: UserDefaults = .standard, startServices: Bool = true) {
         self.defaults = defaults
+        let subscription = AgentSubscriptionService(defaults: defaults)
+        let observability = AgentObservabilityService(subscription: subscription)
+        let capturePayloads = defaults.bool(forKey: Keys.agentTracePayloadCaptureEnabled)
+        self.agentSubscription = subscription
+        self.agentObservability = observability
+        self.aiAgents = AIAgentBridgeService(observability: observability)
+        self.agentTracePayloadCaptureEnabled = capturePayloads
+        observability.setPayloadCaptureEnabled(capturePayloads)
         let storedLang = defaults.string(forKey: Keys.appLanguage)
             .flatMap(AppLanguage.init(rawValue:)) ?? .system
         self.appLanguage = storedLang
@@ -771,6 +802,7 @@ public final class AppState {
     }
 
     public func resetAllSettings() {
+        LauncherAIPreferences.resetSettings(in: defaults)
         appLanguage = .system
         materialTheme = .liquidGlass
         compactStyle = .mergedWings
@@ -812,6 +844,7 @@ public final class AppState {
         lyricsImmersiveMode = true
         traySubMode = 0
         agentsAdvancedMode = true
+        agentTracePayloadCaptureEnabled = false
         prompter.useThreeSecondCountdown = true
         prompter.fontSize = 19.0
         mirror.ringLightMode = .natural
@@ -898,6 +931,10 @@ public final class AppState {
     /// so original MacBook menu bar labels, native Dynamic Island, and status icons stay 100% readable!
     public var expandedTopOffset: CGFloat {
         max(metrics.menuBarHeight, 45.0) + 4.0
+    }
+
+    var hasProcessingAgent: Bool {
+        aiAgents.activeSessions.contains { $0.runPhase == .working }
     }
 
     public var hasUrgentRightActivity: Bool {
@@ -1038,9 +1075,86 @@ public final class AppState {
         NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
     }
 
+    var launcherSearchService: LauncherSearchService {
+        let language = resolvedLanguage
+        if let service = launcherServices[language] { return service }
+        let tabs = IslandTab.allCases.map { tab in
+            LauncherSearchResult(command: .tab(tab), title: tab.localizedTitle(in: language), iconName: tab.iconName,
+                                 keywords: [tab.rawValue, tab.localizedTitle(in: .en), tab.localizedTitle(in: .zhHans)])
+        }
+        let settings = LauncherSearchResult(command: .settings, title: L10n.menuSettings(language), iconName: "gearshape",
+                                            keywords: ["preferences", "settings", "设置", "設定"])
+        let service = LauncherSearchService(commands: [settings] + tabs)
+        launcherServices[language] = service
+        return service
+    }
+
+    func runLauncherCommand(_ command: LauncherCommand) {
+        switch command {
+        case .tab(let tab): expand(to: tab, pinned: true)
+        case .settings: openSettingsFromDock()
+        case .agentWorkbench:
+            collapse()
+            AgentObservabilityWindowController.shared.show(appState: self)
+        }
+    }
+
+    public func toggleLauncher() {
+        if isLauncherPresented {
+            dismissLauncher()
+            return
+        }
+        presentLauncher(in: .all)
+    }
+
+    func openDesktopAgent() {
+        guard !isLauncherPresented else { return }
+        presentLauncher(in: .desktopAgent)
+    }
+
+    private func presentLauncher(in scope: LauncherSearchScope) {
+        launcherInitialScope = scope
+        launcherReturnsToWorkspace = expansionMode == .expanded
+        isFileDragHovering = false
+        isCustomizingDock = false
+        isPointerHoveringDockZone = false
+        hoveredDockSlotIndex = nil
+        hoverParallaxOffset = .zero
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+            if !launcherReturnsToWorkspace {
+                isPinnedByTouchOrClick = true
+                triggerHaptic(.generic)
+                expansionMode = .expanded
+            }
+            isLauncherPresented = true
+        }
+        updateCameraLifecycle()
+    }
+
+    public func dismissLauncher() {
+        guard isLauncherPresented else { return }
+        if launcherReturnsToWorkspace {
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
+                endLauncherPresentation()
+            }
+            updateCameraLifecycle()
+        } else {
+            collapse()
+        }
+    }
+
+    private func endLauncherPresentation() {
+        isLauncherPresented = false
+        launcherAIResponseLayout = nil
+        isLauncherAgentProcessing = false
+        launcherReturnsToWorkspace = false
+        isLauncherReadingLocalContext = false
+    }
+
     public func expand(to tab: IslandTab? = nil, pinned: Bool = true) {
         let wasExpanded = expansionMode == .expanded
         if let tab {
+            endLauncherPresentation()
             selectedTab = tab
         }
         isPinnedByTouchOrClick = pinned
@@ -1210,6 +1324,7 @@ public final class AppState {
         dragStretchOffset = .zero
         withAnimation(.spring(response: 0.34, dampingFraction: 0.84, blendDuration: 0.12)) {
             expansionMode = .compact
+            endLauncherPresentation()
         }
         updateCameraLifecycle()
     }
@@ -1223,7 +1338,9 @@ public final class AppState {
     }
 
     public func selectTab(_ tab: IslandTab) {
-        guard selectedTab != tab else { return }
+        let wasShowingLauncher = isLauncherPresented
+        guard selectedTab != tab || wasShowingLauncher else { return }
+        endLauncherPresentation()
         triggerHaptic(.alignment)
         withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) {
             selectedTab = tab
@@ -1309,12 +1426,12 @@ public final class AppState {
     }
 
     public func updateCameraLifecycle() {
-        if expansionMode == .expanded && selectedTab == .mirror {
+        if expansionMode == .expanded && selectedTab == .mirror && !isLauncherPresented {
             mirror.start()
         } else {
             mirror.stop()
         }
-        if !(expansionMode == .expanded && selectedTab == .prompter) {
+        if !(expansionMode == .expanded && selectedTab == .prompter && !isLauncherPresented) {
             prompter.stopVoiceTracking()
         }
     }
@@ -1513,6 +1630,7 @@ public final class AppState {
             }
             return CGSize(width: 484, height: 112)
         case .expanded:
+            if isLauncherPresented { return launcherAIResponseLayout?.size ?? CGSize(width: 600, height: 350) }
             switch selectedTab {
             case .finch:
                 return CGSize(width: 736, height: 208)
@@ -1571,6 +1689,7 @@ public final class AppState {
         }
         tabsWidth += CGFloat(max(0, dockTabs.count - 1)) * 4.0 * scale
 
+        tabsWidth += 34.0 * scale // Search button and its spacing.
         let dividerWidth = 17.0 * scale
         let mirrorVisible = showMirrorInDock && !dockTabs.contains(.mirror)
         let rightCount = 1 + (mirrorVisible ? 1 : 0) + (showSettingsInDock ? 1 : 0)
@@ -1583,7 +1702,7 @@ public final class AppState {
     }
 
     public func floatingDockCanvasFrame(in canvasSize: CGSize = AppState.canvasSize) -> CGRect? {
-        guard expansionMode == .expanded else { return nil }
+        guard expansionMode == .expanded, !isLauncherPresented else { return nil }
         let main = currentIslandCanvasFrame(in: canvasSize)
         let size = computedFloatingDockSize()
         return CGRect(

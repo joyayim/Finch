@@ -1,203 +1,235 @@
 <div align="center">
 
-<img src="docs/assets/finch-icon.png" alt="Finch" width="112" height="112" />
+<h1>Finch for Mac</h1>
 
-<h1>Finch</h1>
-
-<p><strong>触屏版 MacBook Pro 原生灵动岛工作空间</strong></p>
+<p><strong>A workspace at the top of your Mac screen.</strong><br />Check what's playing, join your next meeting, drop a file, or respond to a local AI agent without leaving what you're doing.</p>
 
 <p>
-  实时同步歌词与真实专辑封面 · 系统日历一键入会 · 文件仓与剪贴板<br />
-  本机 AI 编程代理监控与终端审批 · 100% 原生本地运行，轻触灵动岛即刻展开
+  <kbd><strong>English</strong></kbd>
+  <a href="docs/languages/README.zh-CN.md"><kbd>简体中文</kbd></a>
+  <a href="docs/languages/README.ja.md"><kbd>日本語</kbd></a>
+  <a href="docs/languages/README.ko.md"><kbd>한국어</kbd></a>
+</p>
+
+<p><img src="docs/assets/readme/hero-en.png" alt="Finch for Mac: music, calendar, file tray, and local AI agents in one workspace" width="960" /></p>
+
+<p>
+  <a href="https://github.com/joyayim/Finch/releases/latest"><img src="https://img.shields.io/github/v/release/joyayim/Finch?display_name=tag&amp;style=flat&amp;label=Release" alt="Latest GitHub release" /></a>
+  <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 and later; compatibility build for macOS 14, 15, and 26" /></a>
+  <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple silicon" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-57606a?style=flat" alt="MIT" /></a>
 </p>
 
 <p>
-  <a href="https://github.com/joyayim/Finch/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Finch%20v1.0.0%20DMG-0EA5E9?style=for-the-badge&logo=apple&logoColor=white" alt="Download Finch v1.0.0 DMG" />
-  </a>
-</p>
-
-<p>
-  <img src="https://img.shields.io/badge/Platform-Apple%20Silicon%20%7C%20macOS%2027%2B-111827?style=flat-square&logo=apple" alt="Platform Apple Silicon macOS 27+" />
-  <img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6.4" />
-  <img src="https://img.shields.io/badge/Data-100%25%20Local-6366F1?style=flat-square" alt="100% Local" />
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-34D399?style=flat-square" alt="License MIT" />
-  </a>
-</p>
-
-<p>
-  <a href="#-下载与安装">下载安装</a> ·
-  <a href="#-核心模块">核心模块</a> ·
-  <a href="#-外观与交互">外观与交互</a> ·
-  <a href="#-ai-代理本地桥接">AI 代理桥接</a> ·
-  <a href="#-权限与隐私">权限与隐私</a> ·
-  <a href="#-源码构建与发布">源码构建</a> ·
-  <a href="#-常见问题">常见问题</a>
+  <a href="https://x.com/imjoyayim"><img src="docs/assets/badges/follow-x-en.svg" alt="Follow @imjoyayim on X" /></a>
+  <a href="https://xhslink.com/o/7MCxjIFIQDg"><img src="docs/assets/badges/follow-xiaohongshu-en.svg" alt="Follow @Joya乔亚言 on Xiaohongshu" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fimg.shields.io%2Fgithub%2Fcommit-activity%2Fm%2Fjoyayim%2FFinch&amp;query=substring-before%28substring-after%28%2F%2A%5Blocal-name%28%29%3D%22svg%22%5D%2F%40aria-label%2C%20%22%3A%20%22%29%2C%20%22%2F%22%29&amp;label=Monthly%20commits&amp;color=1a7f37&amp;style=flat" alt="Commit activity for the past month" /></a>
+  <a href="https://github.com/joyayim/Finch/commits/main/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fjoyayim%2FFinch%2Fcommits%2Fmain&amp;query=%24.commit.committer.date&amp;label=Last%20commit&amp;color=0969da&amp;style=flat" alt="Latest commit" /></a>
+  <a href="https://github.com/joyayim/Finch/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/joyayim/Finch?label=Closed%20issues&amp;color=57606a&amp;style=flat" alt="Closed issues" /></a>
+  <a href="https://github.com/joyayim/Finch/releases"><img src="https://img.shields.io/github/downloads/joyayim/Finch/total?label=Downloads&amp;color=8250df&amp;style=flat" alt="Total release downloads" /></a>
 </p>
 
 </div>
 
+## Explore the workspaces
+
+[Workspace](#workspace) · [Lyrics](#lyrics) · [Calendar](#calendar) · [Tray](#tray) · [AI Agents](#ai-agents) · [Widgets](#widgets) · [Prompter](#prompter) · [Mirror](#mirror)
+
+### Workspace
+
+Start a focus timer, adjust volume, and check CPU and memory usage.
+
+[![Finch workspace with a focus timer, volume controls, and system stats](docs/assets/features/workspace.webp)](docs/assets/features/workspace.webp)
+
+### Search & Launch
+
+Press `⇧⌘Space` anywhere, choose **Search & Launch** from the menu bar, or click the magnifying glass in the island dock. Search installed apps, files, folders, and Finch commands. Use `↑` / `↓` to select, `Return` to open, and `Esc` to close. Local search uses the macOS Spotlight index for files and does not require an account or subscription.
+
+In the **AI** tab, try “Open the Finch workspace” or “Open Safari.” Finch finds the destination on this Mac and shows a preview. Press `Return` again or click **Confirm open** to proceed, or press `Esc` to cancel. Finch opens its own features directly; apps, files, and explicit web links open through macOS. These requests do not need an API key.
+
+In **All** or **AI**, enter “What’s in my Downloads folder?” and press `Return` to see the item count and recent files and folders. You can also ask about Desktop, Documents, or an exact folder path. Choose an item to review before opening it or showing it in Finder. The list is read on this Mac and stays in the current search session; no file names or contents go to the AI provider for these requests.
+
+Ask “What song am I listening to?” in **All** or **AI** to see the current track, artist, and playback state from Spotify or Apple Music on this Mac. Finch reads metadata from the desktop player using its existing Automation permission. This search does not listen to audio or send your track to the AI provider.
+
+For AI answers, go to **Settings → General → Search & Launch AI** and enter an OpenAI-compatible API URL and your own API key. Click the refresh icon next to **Model**, choose a chat model from the provider’s list, and save. Finch keeps the key in macOS Keychain. Use the **AI** tab to ask a question, or enable automatic answers for text with no local match in **All**. Automatic answers are off by default and skip input that looks like a file path, filename, or address. AI requests send the question to the configured provider; they do not attach files or local results. Your provider may charge for requests.
+
+To replace a saved key, type the new one into the masked **API Key** field and save. The selected model stays in place when the API URL is unchanged. If the Apple Passwords app is installed, the button next to the field opens it so you can retrieve a key you keep there.
+
+The **AI** tab keeps the 30 most recent completed questions and answers on this Mac, including answers from **All**. Select a question to reopen its saved reply without making another request, or choose **Clear history** to remove the records.
+
+### Lyrics
+
+Follow synced lyrics and control playback in Spotify or Apple Music.
+
+[![Synced lyrics and music playback controls](docs/assets/features/lyrics.webp)](docs/assets/features/lyrics.webp)
+
+### Calendar
+
+Browse your schedule and join a meeting in one click.
+
+[![Monthly calendar, events, and a meeting link](docs/assets/features/calendar.webp)](docs/assets/features/calendar.webp)
+
+### Tray
+
+Drop files, convert formats, share over AirDrop, and find items in your clipboard history.
+
+[![File tray, Markdown to PDF conversion, and AirDrop](docs/assets/features/tray.webp)](docs/assets/features/tray.webp)
+
+### AI Agents
+
+Watch local agent activity and approve or deny requests from connected tools.
+
+In **Agent Workbench → Traces**, select a captured step to diagnose it with a model, review or correct the score, and export feedback as JSON. [Agent Workbench setup](docs/AGENT_OBSERVABILITY.md) explains how to capture step content and configure a judge.
+
+[![Codex command approval in the AI Agents workspace](docs/assets/features/agents.webp)](docs/assets/features/agents.webp)
+
+### Widgets
+
+Check off tasks, jot down a note, or run a macOS shortcut.
+
+[![To-dos, notes, and macOS Shortcuts](docs/assets/features/widgets.webp)](docs/assets/features/widgets.webp)
+
+### Prompter
+
+Import a script and scroll automatically after a countdown, or have the text follow your voice.
+
+[![Prompter script, scrolling modes, and speed controls](docs/assets/features/prompter.webp)](docs/assets/features/prompter.webp)
+
+### Mirror
+
+Check your camera before a meeting and adjust the screen's fill light.
+
+[![Mirrored camera preview and a warm fill light](docs/assets/features/mirror.webp)](docs/assets/features/mirror.webp)
+
 ---
 
-## ✨ 为什么选择 Finch？
+**Next steps** · [Install](#download-and-install) · [Get started](#get-started) · [AI agent bridge](#connect-local-ai-agents) · [Privacy](#permissions-and-privacy) · [Build](#build-from-source) · [Docs](#docs-and-contributing)
 
-- **专为灵动岛而非刘海屏设计**：自动读取屏幕物理切口与多点触控能力，收起态精准避让并穿透系统原生灵动岛，展开态严格位于 45pt 菜单栏下方，**零遮挡菜单栏文字与状态图标**。
-- **100% 真实本机数据**：无演示假数据，直接同步你的 Spotify / Apple Music 曲目与封面、macOS 系统日历与提醒事项、真实硬件音量/CPU/内存、本机快捷指令以及正在运行的 AI 编程工具。
-- **极简原生架构**：纯 Swift 6.4 + SwiftUI + AppKit 打造，零 Electron 内存负担，所有个人数据仅保存在本机。
+## Download and install
 
----
+Open ** → About This Mac** to check your macOS version and chip. Finch **1.0.1 (Build 2)** offers two DMGs for **Apple silicon (arm64)**. Choose the one for your Mac.
 
-## 📦 下载与安装
+| Your Mac | Download |
+| --- | --- |
+| **macOS 27 or later** | [Main build](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS27-arm64.dmg). Requires macOS 27.0 and detects native touch on supported hardware. Packaging and signature checks passed; launch on macOS 27 hardware has yet to be verified. |
+| **macOS 26 Tahoe, 15 Sequoia, or 14 Sonoma** | [Compatibility build](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-macOS14-compat-arm64.dmg). Requires macOS 14.0 and uses a mouse or trackpad. Launch was verified on macOS 26.6.2; macOS 14 and 15 have yet to be tested on hardware. |
+| **Intel Mac or macOS 13 and earlier** | No installer is available for this release. |
 
-### 方式一：直接下载 DMG（推荐）
-
-1. 点击顶部按钮或前往 **[Releases 页面](https://github.com/joyayim/Finch/releases/latest)** 下载 `Finch-1.0.0.dmg`。
-2. 双击打开镜像，将 **`Finch.app`** 拖入右侧 **`Applications`（应用程序）** 文件夹。
-3. 在启动台或应用程序中打开 **Finch**。
+Open the DMG, drag `Finch.app` into **Applications**, then open it from there. See the [installation guide](docs/INSTALL.md) for first launch and troubleshooting. For other versions, browse [all releases](https://github.com/joyayim/Finch/releases).
 
 > [!TIP]
-> **首次打开若 macOS 提示「无法验证开发者」或「已损坏」？**
-> 开源版本默认采用本地 ad-hoc 签名打包（未经过付费 Apple Developer 公证）。在终端执行一行命令解除隔离属性即可正常运行：
-> ```bash
-> xattr -cr /Applications/Finch.app
-> ```
-> 或前往 **系统设置 → 隐私与安全性**，在页面底部点击 **「仍要打开」**。
+> If macOS says this version of Finch isn't compatible, check the table above and download the matching build. Both DMGs contain apps that are ad hoc signed and haven't been notarized by Apple. If macOS can't verify the developer, confirm that the DMG came from the official release and check its [SHA-256 checksum](https://github.com/joyayim/Finch/releases/download/v1.0.1/Finch-1.0.1-SHA256SUMS.txt).
 
-### 方式二：从源码一键编译（开发者）
+## Get started
 
-**环境要求**：Apple Silicon Mac、macOS 27+、Swift 6.4 Command Line Tools。
+Finch is a native Mac app built with SwiftUI and AppKit. Hover by the notch to check your focus timer, see when your next meeting starts, or find out whether Codex needs approval. Click to open the workspace and press `Esc` to close it. No account is required, and core data stays on your Mac.
+
+Finch appears on either side of the notch. On a screen without a notch, turn on the virtual island in **Finch Settings → General**.
+
+| To… | Do this |
+| --- | --- |
+| **Glance at activity** | Hover over either side to preview music, meetings, the file tray, a timer, or AI agent activity. The sides also show live activity such as playback, an upcoming meeting, or a pending approval. |
+| **Open a workspace** | Click either side or a preview card. You can also choose **Toggle Dynamic Island** from the Finch menu bar icon, or swipe down on the island if gestures are enabled. |
+| **Switch workspaces or close** | Use the bottom navigation or swipe left or right. With the workspace focused, press `Esc` to close it. You can also click outside or swipe up. |
+| **Drop a file** | Drag a file from Finder to the top of the screen, or shake the pointer while dragging to bring up the tray, then drop it in the target. You can change this behavior in **Drop Zone** settings. |
+
+In **Finch Settings**, choose an island style and material, then adjust hover, gestures, and navigation. The interface supports English, Simplified Chinese, Traditional Chinese, and Japanese, and can follow your system language.
+
+## Connect local AI agents
+
+Finch listens on `http://127.0.0.1:27182` by default. Connect OpenAI Codex, Claude Code, or a terminal script by calling [`finch-hook.sh`](Scripts/finch-hook.sh) or sending events to the bridge. The island can show activity and usage, and open an approval card for requests that need a decision.
+
+```mermaid
+flowchart LR
+    CLI["Local AI agent or script"] -->|"HTTP JSON (127.0.0.1:27182)"| Bridge["Finch bridge"]
+    Bridge -->|"Activity and usage"| Island["Island and AI Agents workspace"]
+    Bridge -->|"Wait for approval (wait: true)"| Card["Approval card: approve or deny"]
+    Card -->|"JSON decision"| CLI
+```
+
+```bash
+# Check bridge health
+./Scripts/finch-hook.sh health
+
+# Report session activity
+./Scripts/finch-hook.sh event "Codex" "main" "running_tool" "Running swift test..." 32000
+
+# Wait for an approval decision in Finch
+./Scripts/finch-hook.sh approve "Codex" "Bash" "swift test" "$PWD"
+
+# Report usage with example values
+./Scripts/finch-hook.sh usage "Codex" 0.35 0.22 "2h until reset"
+```
+
+If **Finch Settings → AI Agents** shows the fallback port `27183`, run the script with `FINCH_PORT=27183`. `approve` returns the decision to the caller, which decides whether to proceed.
+
+## Permissions and privacy
+
+Finch requires no account and sends no telemetry. Core data is stored in `~/Library/Application Support/Finch/`, and cached lyrics are in `~/Library/Caches/Finch/Lyrics/`. Finch queries Apple iTunes for music metadata and cover art, and LRCLIB for lyrics. Those lookups require an internet connection.
+
+When you confirm a step diagnosis, Finch sends the captured step content to the model endpoint you configured. The API key you enter is stored in Keychain.
+
+| macOS permission | What Finch uses it for | When it is used |
+| --- | --- | --- |
+| **Calendar and Reminders** | Read your schedule, add events, and import incomplete tasks. | When you grant access from Calendar or Widgets. |
+| **Automation (Apple Events)** | Read the current track and control playback or volume in Spotify or Apple Music. | When you check what's playing in the launcher or use Lyrics or the volume control. |
+| **Camera** | Show a live, mirrored preview. | While Mirror is open. The camera stops when you leave Mirror or close the workspace. |
+| **Microphone** | Measure microphone levels locally for the prompter's Voice Follow mode. | Only while Voice Follow is enabled. Audio is never recorded or saved. |
+
+## Build from source
+
+Use an **Apple silicon Mac**, **Swift 6.4**, and **Xcode with the macOS 27 SDK**. Both deployment targets use the same toolchain.
 
 ```bash
 git clone https://github.com/joyayim/Finch.git
 cd Finch
 
-# 运行全部 14 项单元与集成测试
-DEVELOPER_DIR=/Library/Developer/CommandLineTools swift test < /dev/null
+# Test with the macOS 14 compatibility target
+FINCH_DEPLOYMENT=macos14 swift test
 
-# 编译并打包带图标的 build/Finch.app
+# Build the macOS 27 main app
 ./Scripts/build_app.sh
 
-# 启动应用
+# For macOS 26, 15, or 14, use: FINCH_DEPLOYMENT=macos14 ./Scripts/build_app.sh
 open build/Finch.app
 ```
 
----
-
-## 🧩 核心模块
-
-展开后通过底部悬浮胶囊导航栏在 8 大工作台间自由切换：
-
-| 模块 | 核心能力 | 真实数据源 |
-| :--- | :--- | :--- |
-| **Finch 工作台** | 番茄钟滚轮计时、三条真实音量滑块（系统 / Spotify & Music / 提示音）、CPU 与内存实时曲线、迷你日历 | Mach 内核遥测 · AppleEvents · EventKit |
-| **歌词（Lyrics）** | 沉浸式 5 行卡拉 OK 歌词与分栏播控切换，展示真实专辑封面与实时播放进度 | Spotify / Apple Music + [LRCLIB](https://lrclib.net/) 本地缓存 |
-| **日历（Calendar）** | 月视图与当日日程列表，自动提取 Google Meet / Zoom / Teams / Webex / 飞书 / 腾讯会议链接一键入会 | macOS `EventKit`（跨月窗口）+ 本地持久化日程 |
-| **文件仓（Tray）** | 多口袋暂存、拖拽/摇晃呼出、一键 **AirDrop**、本地格式转换（PNG/JPG/TXT/MD → PDF 等）、可搜索置顶剪贴板 | `NSPasteboard` · `NSSharingService` · 本地持久化 |
-| **AI 代理（AI Agents）** | 自动发现本机运行的 AI 编程工具，支持在灵动岛直接 **批准 / 拒绝** 终端命令并查看配额 | 本机进程扫描（Antigravity / Claude / Codex / Cursor / Ollama）+ `127.0.0.1:27182` |
-| **小组件（Widgets）** | 快捷待办（支持一键同步 macOS **提醒事项**）、随手记、直接运行本机 **快捷指令（Shortcuts）** | `EventKit` Reminders · `/usr/bin/shortcuts` · 本地持久化 |
-| **提词器（Prompter）** | 多文稿管理、导入 `.txt/.md` 与剪贴板、3 秒倒计时、麦克风人声跟随滚动与锁屏防收起 | `AVAudioEngine` · 本地持久化 |
-| **镜子（Mirror）** | 水平镜像前置摄像头预览 + 4 档 PROLED 补光环（关闭 / 自然白 / 暖光 / 冷光），离开即关闭镜头 | `AVCaptureSession` |
-
----
-
-## 🎨 外观与交互
-
-### 收起态形态与材质
-
-| 维度 | 可选项 | 说明 |
-| :--- | :--- | :--- |
-| **收起态样式** | `一体融黑` / `双岛伴生` / `极简隐形` | 中央原生灵动岛区域点击穿透；左右双翼随实时状态切换（会议 / 文件 / 音乐封面 / AI 代理 / CPU） |
-| **视觉材质** | `Liquid Glass` / `通透玻璃` / `原生纯黑` | 基于原生 `NSVisualEffectView (.behindWindow)` 渲染，质感通透且不遮挡菜单栏 |
-
-### 触屏 + 键鼠双模交互
-
-| 操作 | 触发效果 |
-| :--- | :--- |
-| **悬停左翼 / 右翼** | 在菜单栏下方弹出对应内容的轻量预览卡（Peek），跨翼移动自动切换 |
-| **点击左翼 / 右翼** | 直接展开对应的完整工作台（日历 / 歌词 / 文件仓 / AI 代理 / Finch） |
-| **点击预览卡 / 下拉** | 展开完整工作台；上滑、按 `Esc` 或点击外部区域自动收起 |
-| **展开态左右横滑** | 在 8 个工作台之间流畅切换 |
-| **拖文件到顶部 / 拖拽时轻摇鼠标** | 立即呼出文件仓接收区，松手收纳并支持 AirDrop 或格式转换 |
-
----
-
-## 🤖 AI 代理本地桥接
-
-Finch 在本机回环地址监听 `http://127.0.0.1:27182`（仅本机可访问），可零配置对接 Claude Code、OpenAI Codex 或任意终端脚本：
-
-```mermaid
-flowchart LR
-    CLI["终端 AI 代理 / finch-hook.sh"] -->|"HTTP JSON (127.0.0.1:27182)"| Bridge["Finch AIAgentBridgeService"]
-    Bridge -->|"实时状态 / 配额"| Island["灵动岛双翼 & AI 代理面板"]
-    Bridge -->|"阻塞等待审批 (wait: true)"| Peek["灵动岛审批卡片（批准 / 拒绝）"]
-    Peek -->|"返回 JSON 决策"| CLI
-```
-
-```bash
-# 健康检查
-./Scripts/finch-hook.sh health
-
-# 上报 Agent 会话状态
-./Scripts/finch-hook.sh event "Claude Code" "main" "running_tool" "Running swift test..." 32000
-
-# 阻塞等待用户在灵动岛点击「批准」或「拒绝」
-./Scripts/finch-hook.sh approve "Claude Code" "Bash" "swift test" "$PWD"
-
-# 上报真实配额进度（自动本地持久化）
-./Scripts/finch-hook.sh usage "Claude Code" 0.35 0.22 "2h 后重置"
-```
-
----
-
-## 🔒 权限与隐私
-
-Finch **100% 本地运行，无账号、无遥测、无云端上传**。个人数据保存在 `~/Library/Application Support/Finch/`（歌词缓存位于 `~/Library/Caches/Finch/Lyrics/`）。
-
-| 系统权限 | 用途 | 启用时机 |
-| :--- | :--- | :--- |
-| **日历 / 提醒事项** | 读取真实会议日程与一键同步待办 | 仅在用户主动点击授权时请求 |
-| **自动化（AppleEvents）** | 与 Spotify / Apple Music 同步曲目与调节音量 | 使用歌词或音量滑块时 |
-| **摄像头** | 「镜子」页面实时水平镜像 | 仅停留「镜子」页期间开启，切走立即关闭 |
-| **麦克风** | 提词器「语音跟随」本地实时计算音量起伏 | 仅开启语音跟随时启用，不录音、不落盘 |
-
----
-
-## 🛠 源码构建与发布
-
 <details>
-<summary><strong>维护者打包 DMG 与 Apple Developer ID 公证命令（点击展开）</strong></summary>
+<summary><strong>Package, sign, and notarize a release</strong></summary>
 
 ```bash
-# 本地打包开源版 DMG（ad-hoc 签名）
-APP_VERSION="1.0.0" ./Scripts/package_release_dmg.sh
+# Package the macOS 27 main build
+./Scripts/package_release_dmg.sh
 
-# 使用 Apple Developer ID 证书 + Hardened Runtime 签名并自动提交公证
-APP_VERSION="1.0.0" \
+# Package the macOS 14+ compatibility build
+FINCH_DEPLOYMENT=macos14 ./Scripts/package_release_dmg.sh
+
+# Sign with Developer ID and Hardened Runtime, then submit for notarization
+APP_VERSION="1.0.1" \
+BUILD_NUMBER="2" \
 DEVELOPER_ID_APP="Developer ID Application: Your Name (TEAMID)" \
 NOTARY_PROFILE="finch-notary" \
 ./Scripts/package_release_dmg.sh
 ```
 
-权限清单位于 [`Packaging/Finch.entitlements`](Packaging/Finch.entitlements)，应用图标位于 [`Packaging/AppIcon.icns`](Packaging/AppIcon.icns)，构建脚本位于 [`Scripts/build_app.sh`](Scripts/build_app.sh) 与 [`Scripts/package_release_dmg.sh`](Scripts/package_release_dmg.sh)。
+See the [entitlements](Packaging/Finch.entitlements), [original logo](finch-logo.jpeg), [macOS app icon](Packaging/AppIcon.icns), [build script](Scripts/build_app.sh), and [packaging script](Scripts/package_release_dmg.sh).
 
 </details>
 
----
+## FAQ
 
-## ❓ 常见问题
+- **Finch says it isn't compatible with my macOS version.** Check your Mac's version and chip in **About This Mac** and choose the matching build in the [download table](#download-and-install).
+- **My meetings don't show up.** Open Finch's **Calendar** workspace and grant Calendar access, or check **System Settings → Privacy & Security → Calendars**.
+- **Lyrics don't follow the song that's playing.** Play a track in the Spotify or Apple Music desktop app and allow Automation access if macOS asks.
+- **The island doesn't line up with my screen.** Open **Finch Settings** from the menu bar icon or by right-clicking the island. Adjust the top inset, notch clearance width, and hover delay.
 
-- **首次打开提示「已损坏」或「无法验证开发者」？**
-  在终端运行 `xattr -cr /Applications/Finch.app` 清除 macOS 下载隔离标记后再打开。
-- **日历里没有显示我的会议？**
-  点击灵动岛「日历」页顶部的 **「授权日历」**（或在 **系统设置 → 隐私与安全性 → 日历** 勾选 Finch）。
-- **歌词页没有同步到正在播放的歌？**
-  目前支持原生 **Spotify** 与 **Apple Music**；若首次弹出自动化控制权限提示，请点击「允许」。
-- **如何调整灵动岛避让宽度或位置？**
-  点击菜单栏右上角 Finch 图标（或右键灵动岛）→ **Finch 设置…** 即可微调上边距、系统灵动岛避让宽度与悬停延迟。
+## Docs and contributing
 
----
+- [Report a bug](https://github.com/joyayim/Finch/issues/new?template=bug_report.yml) or [request a feature](https://github.com/joyayim/Finch/issues/new?template=feature_request.yml).
+- [Installation and first launch](docs/INSTALL.md) covers build selection, checksums, and permissions.
+- The [changelog](CHANGELOG.md) records what shipped; the [roadmap](docs/ROADMAP.md) lists ideas under consideration.
+- The [contributing guide](CONTRIBUTING.md) explains how to build, test, and submit changes.
+- See the [code of conduct](CODE_OF_CONDUCT.md) and the [accessibility statement](ACCESSIBILITY.md). Follow the [security policy](SECURITY.md) to report a vulnerability privately.
 
-## 📄 开源协议与贡献
-
-本项目基于 [MIT License](LICENSE) 开源，欢迎提 Issue、反馈建议或提交 Pull Request（详见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
+Finch is released under the [MIT License](LICENSE).

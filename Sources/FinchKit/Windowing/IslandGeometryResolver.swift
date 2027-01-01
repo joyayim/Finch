@@ -110,7 +110,7 @@ public struct ScreenIslandMetrics: Equatable, Sendable {
     public static func resolve(for screen: NSScreen) -> ScreenIslandMetrics {
         let leftRect = screen.auxiliaryTopLeftArea
         let rightRect = screen.auxiliaryTopRightArea
-        let hasTouch = screen.touchCapabilities.contains(.multiTouch)
+        let hasTouch = supportsDirectTouch(screen)
         return resolve(
             screenFrame: screen.frame,
             safeAreaTop: screen.safeAreaInsets.top,
@@ -122,9 +122,17 @@ public struct ScreenIslandMetrics: Equatable, Sendable {
     }
 
     @MainActor
+    private static func supportsDirectTouch(_ screen: NSScreen) -> Bool {
+        if #available(macOS 27.0, *) {
+            return screen.touchCapabilities.contains(.multiTouch)
+        }
+        return false
+    }
+
+    @MainActor
     public static func resolvePreferredScreen() -> (NSScreen?, ScreenIslandMetrics) {
         let screens = NSScreen.screens
-        if let touchScreen = screens.first(where: { $0.touchCapabilities.contains(.multiTouch) }) {
+        if let touchScreen = screens.first(where: { supportsDirectTouch($0) }) {
             return (touchScreen, resolve(for: touchScreen))
         }
         if let main = NSScreen.main ?? screens.first {

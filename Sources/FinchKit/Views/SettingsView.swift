@@ -6,6 +6,7 @@ import SwiftUI
 public struct SettingsView: View {
     @Bindable public var appState: AppState
     public var onSelectTab: ((SettingsTab) -> Void)?
+    @State private var launcherAISettingsRevision = 0
 
     public init(appState: AppState, onSelectTab: ((SettingsTab) -> Void)? = nil) {
         self.appState = appState
@@ -42,6 +43,7 @@ public struct SettingsView: View {
             Button(L10n.actionCancel(lang), role: .cancel) {}
             Button(L10n.actionReset(lang), role: .destructive) {
                 appState.resetAllSettings()
+                launcherAISettingsRevision += 1
             }
         } message: {
             Text(L10n.settingsResetConfirmMessage(lang))
@@ -200,6 +202,13 @@ public struct SettingsView: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .fixedSize()
+            }
+
+            MacSectionDivider()
+
+            MacSettingsRow(label: LauncherAISettingsView.sectionTitle(lang), topAligned: true) {
+                LauncherAISettingsView(language: lang)
+                    .id(launcherAISettingsRevision)
             }
 
             MacSectionDivider()
@@ -1084,8 +1093,8 @@ public struct SettingsView: View {
     // MARK: - 10. About Tab
 
     private var aboutTab: some View {
-        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
-        let build = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "1"
+        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.1"
+        let build = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "2"
 
         return VStack(spacing: 16) {
             VStack(spacing: 8) {

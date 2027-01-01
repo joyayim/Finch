@@ -146,6 +146,9 @@ public final class IslandPanelController {
     private var globalDragMonitor: Any?
     private var localKeyMonitor: Any?
     private var screenObserver: NSObjectProtocol?
+    private var launcherHotKey: LauncherHotKey?
+    private weak var keyWindowBeforeLauncher: NSWindow?
+    public var isLauncherHotKeyRegistered: Bool { launcherHotKey?.isRegistered == true }
 
     private var hoverOpenTask: Task<Void, Never>?
     private var hoverCloseTask: Task<Void, Never>?
@@ -223,7 +226,12 @@ public final class IslandPanelController {
             self?.applyWindowBehavior()
             self?.syncPanelLevel()
         }
+        appState.onLauncherPresentationChanged = { [weak self] presented in
+            self?.changeLauncherFocus(presented: presented)
+        }
         installMonitors()
+        launcherHotKey = LauncherHotKey { [weak appState] in appState?.toggleLauncher() }
+        launcherHotKey?.register()
     }
 
     public func syncPanelLevel() {
@@ -265,7 +273,33 @@ public final class IslandPanelController {
         panel.orderOut(nil)
     }
 
+    private func changeLauncherFocus(presented: Bool) {
+        hoverOpenTask?.cancel()
+        hoverOpenTask = nil
+        hoverCloseTask?.cancel()
+        hoverCloseTask = nil
+        pointerEnteredExpandedBody = false
+        syncPanelLevel()
+
+        if presented {
+            keyWindowBeforeLauncher = NSApp.keyWindow
+            panel.makeKeyAndOrderFront(nil)
+        } else {
+            if panel.isKeyWindow {
+                if let previous = keyWindowBeforeLauncher, previous !== panel, previous.isVisible {
+                    previous.makeKey()
+                } else if keyWindowBeforeLauncher !== panel || appState.expansionMode == .compact {
+                    panel.resignKey()
+                }
+            }
+            keyWindowBeforeLauncher = nil
+        }
+    }
+
     public func teardown() {
+        launcherHotKey?.unregister()
+        launcherHotKey = nil
+        appState.onLauncherPresentationChanged = nil
         hoverOpenTask?.cancel()
         hoverCloseTask?.cancel()
         dragEndResetTask?.cancel()
@@ -341,8 +375,15 @@ public final class IslandPanelController {
         }
 
         localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
-            if event.keyCode == 53, self?.appState.expansionMode != .compact {
-                self?.appState.collapse()
+            if event.keyCode == 53, let self, self.appState.expansionMode != .compact {
+                if self.appState.isLauncherPresented {
+                    guard event.window === self.panel else { return event }
+                    // Keep native IME cancellation and the launcher's staged actions in the field editor.
+                    if self.panel.firstResponder is NSTextView { return event }
+                    self.appState.dismissLauncher()
+                } else {
+                    self.appState.collapse()
+                }
                 return nil
             }
             return event
@@ -350,6 +391,8 @@ public final class IslandPanelController {
     }
 
     private func handlePointerMoved() {
+        // Keyboard search stays in place when the pointer crosses the notch or leaves the island.
+        guard !appState.isLauncherPresented else { return }
         let mouseLoc = NSEvent.mouseLocation
         let now = ProcessInfo.processInfo.systemUptime
         var pointerSpeed: CGFloat = 0
@@ -529,6 +572,12 @@ public final class IslandPanelController {
 
     private func handleGlobalPointerDown() {
         let mouseLoc = NSEvent.mouseLocation
+        if appState.isLauncherPresented {
+            // Local reads can be waiting for a macOS permission dialog outside the panel.
+            guard !appState.isLauncherReadingLocalContext else { return }
+            if !isPointInsideFinch(mouseLoc, padding: 0) { appState.dismissLauncher() }
+            return
+        }
         let canvasPoint = CGPoint(
             x: mouseLoc.x - panel.frame.minX,
             y: panel.frame.maxY - mouseLoc.y

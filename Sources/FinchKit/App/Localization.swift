@@ -132,6 +132,8 @@ public enum L10n {
         lock.unlock()
     }
 
+    public static let launcherTitle = LocalizedText("搜索与启动", "搜尋與啟動", "Search & Launch", "検索と起動")
+
     // MARK: - General & Language
 
     public static let languageSystemDefault = LocalizedText(
@@ -511,10 +513,10 @@ public enum L10n {
     public static let permAuthorize = LocalizedText("授权", "授權", "Authorize", "許可する")
     public static let permOpenSettings = LocalizedText("系统设置", "系統設定", "System Settings", "システム設定")
     public static let permPrivacyBanner = LocalizedText(
-        "Finch 100% 本地运行，无账号、无云端上传、无遥测统计。",
-        "Finch 100% 本地運行，無帳號、無雲端上傳、無遙測統計。",
-        "Finch runs 100% locally — no accounts, no cloud uploads, no telemetry.",
-        "Finch は完全にローカルで動作し、アカウントやデータ送信は一切ありません。"
+        "工作台数据保存在本机，无账号或遥测；歌词和专辑封面查询需要联网。",
+        "工作台資料儲存在本機，無帳號或遙測；歌詞和專輯封面查詢需要連線。",
+        "Workspace data stays on your Mac with no accounts or telemetry. Lyrics and artwork lookups use the network.",
+        "ワークスペースのデータは Mac に保存され、アカウントやテレメトリーはありません。歌詞とアートワークの検索にはネットワークを使用します。"
     )
 
     // MARK: - Settings: About Tab

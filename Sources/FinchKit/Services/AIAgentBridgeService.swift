@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 import Network
 import Observation
@@ -37,6 +38,10 @@ public struct AgentApprovalRequest: Identifiable, Equatable, Sendable {
 }
 
 public struct AgentSession: Identifiable, Equatable, Sendable {
+    public enum Source: Sendable {
+        case localSession, process, hook, demo
+    }
+
     public let id: String
     public var agent: String
     public var session: String
@@ -52,6 +57,11 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
     public var project: String?
     /// Raw process telemetry (CPU / uptime), only surfaced in advanced mode.
     public var processInfo: String?
+    public var model: String?
+    public var turnID: String?
+    public var source: Source
+    var traceID: UUID?
+    var observationID: UUID?
 
     public init(
         id: String,
@@ -64,7 +74,10 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
         task: String? = nil,
         currentStep: String? = nil,
         project: String? = nil,
-        processInfo: String? = nil
+        processInfo: String? = nil,
+        model: String? = nil,
+        turnID: String? = nil,
+        source: Source = .hook
     ) {
         self.id = id
         self.agent = agent
@@ -77,17 +90,16 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
         self.currentStep = currentStep
         self.project = project
         self.processInfo = processInfo
+        self.model = model
+        self.turnID = turnID
+        self.source = source
     }
 
     public var isWorking: Bool {
-        let lower = status.lowercased()
-        if lower.contains("idle") || lower.contains("done") { return false }
-        return lower.contains("run")
-            || lower.contains("think")
-            || lower.contains("edit")
-            || lower.contains("wait")
-            || lower.contains("active")
+        runPhase == .working || runPhase == .waiting
     }
+
+    var runPhase: AgentRunPhase { AgentRunPhase(status) }
 
     /// Human-readable status badge.
     public var statusLabel: String {
@@ -96,11 +108,27 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
 
     public func statusLabel(in lang: ResolvedLanguage) -> String {
         let lower = status.lowercased()
-        if lower.contains("idle") || lower.contains("done") { return L10n.agentsStatusIdle(lang) }
-        if lower.contains("think") { return L10n.agentsStatusThinking(lang) }
-        if lower.contains("wait") { return L10n.agentsStatusWaiting(lang) }
-        if lower.contains("edit") { return L10n.agentsStatusEditing(lang) }
-        if lower.contains("run") || lower.contains("active") { return L10n.agentsStatusRunning(lang) }
+        if lower == "recent" {
+            return LocalizedText("近期活动", "近期活動", "Recent activity", "最近のアクティビティ")(lang)
+        }
+        switch runPhase {
+        case .failed:
+            if ["cancel", "abort", "interrupt", "stopp"].contains(where: { lower.hasPrefix($0) }) {
+                return LocalizedText("已中断", "已中斷", "Interrupted", "中断")(lang)
+            }
+            return LocalizedText("失败", "失敗", "Failed", "失敗")(lang)
+        case .completed:
+            return LocalizedText("已完成", "已完成", "Completed", "完了")(lang)
+        case .waiting:
+            return L10n.agentsStatusWaiting(lang)
+        case .working:
+            if lower.contains("think") { return L10n.agentsStatusThinking(lang) }
+            if lower.contains("edit") { return L10n.agentsStatusEditing(lang) }
+            return L10n.agentsStatusRunning(lang)
+        case .idle:
+            break
+        }
+        if lower == "idle" || lower == "inactive" { return L10n.agentsStatusIdle(lang) }
         if lower.contains("detect") || lower.contains("ready") { return L10n.agentsStatusDetected(lang) }
         return status
     }
@@ -117,8 +145,30 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
 
     public func stepLine(in lang: ResolvedLanguage) -> String? {
         if let currentStep { return currentStep }
-        if task != nil && !isWorking { return L10n.agentsStepDoneFallback(lang) }
+        if task != nil, ["idle", "done", "completed"].contains(status.lowercased()) { return L10n.agentsStepDoneFallback(lang) }
         return nil
+    }
+}
+
+enum AgentRunPhase: Equatable {
+    case idle, working, waiting, completed, failed
+
+    init(_ status: String) {
+        let key = status.lowercased().split { $0.isWhitespace || $0 == "_" || $0 == "-" }.joined(separator: "_")
+        func matches(_ names: [String]) -> Bool {
+            names.contains { key == $0 || key.hasPrefix($0 + "_") }
+        }
+        if matches(["failed", "failure", "error", "errored", "timeout", "timed_out", "canceled", "cancelled", "aborted", "interrupted", "stopped"]) {
+            self = .failed
+        } else if matches(["complete", "completed", "done", "succeeded", "success", "finished"]) {
+            self = .completed
+        } else if matches(["wait", "waiting", "awaiting", "pending", "approval", "needs_approval", "requires_approval", "permission_requested", "queued", "blocked", "needs_input"]) {
+            self = .waiting
+        } else if matches(["run", "running", "think", "thinking", "editing", "active", "working", "processing", "executing", "streaming", "generating", "in_progress", "judging", "evaluating"]) {
+            self = .working
+        } else {
+            self = .idle
+        }
     }
 }
 
@@ -147,10 +197,11 @@ public struct AIUsageProvider: Identifiable, Codable, Equatable, Sendable {
     }
 }
 
-private struct ParsedHTTPRequest: Sendable {
+struct ParsedHTTPRequest: Sendable {
     let method: String
     let path: String
     let body: Data
+    let isLocalHookJSON: Bool
 }
 
 private final class PendingWaiter: @unchecked Sendable {
@@ -167,12 +218,26 @@ private final class PendingWaiter: @unchecked Sendable {
 @MainActor
 @Observable
 public final class AIAgentBridgeService {
+    private struct SessionKey: Hashable {
+        let agent: String
+        let session: String
+    }
+
+    private struct DetectedRun {
+        let agent: String
+        let session: String
+        let turnID: String?
+        let firstSeenAt: Date
+        var missedPolls = 0
+    }
+
     public var listeningPort: UInt16 = 27182
     public var isServerRunning: Bool = false
     public var lastServerError: String?
     public var activeSessions: [AgentSession] = []
     public var hookSessions: [AgentSession] = []
     public var detectedProcessSessions: [AgentSession] = []
+    public private(set) var lastLocalScanAt: Date?
     public var pendingApprovals: [AgentApprovalRequest] = []
     public var resolvedApprovals: [AgentApprovalRequest] = []
     public var usageProviders: [AIUsageProvider] = []
@@ -189,10 +254,19 @@ public final class AIAgentBridgeService {
     private var preferredPort: UInt16
     private var processScanTimer: Timer?
     private let usageFileURL: URL
+    private let observability: AgentObservabilityService?
+    @ObservationIgnored private var processScanRequest: UInt = 0
+    @ObservationIgnored private var detectedRuns: [String: DetectedRun] = [:]
+    @ObservationIgnored private var instrumentedSessions: Set<SessionKey> = []
 
-    public init(port: UInt16 = 27182, storageDirectory: URL? = nil) {
+    public init(
+        port: UInt16 = 27182,
+        storageDirectory: URL? = nil,
+        observability: AgentObservabilityService? = nil
+    ) {
         self.preferredPort = port
         self.listeningPort = port
+        self.observability = observability
         let baseDir: URL
         if let storageDirectory {
             baseDir = storageDirectory
@@ -219,16 +293,21 @@ public final class AIAgentBridgeService {
         return first.agent
     }
 
+    public var liveSessions: [AgentSession] {
+        activeSessions.filter { $0.source != .demo }
+    }
+
     public func setDemoMode(_ enabled: Bool) {
         demoModeEnabled = enabled
         recomputeActiveSessions()
     }
 
-    public func startServer(port overridePort: UInt16? = nil) {
+    public func startServer(port overridePort: UInt16? = nil, scanLocalProcesses: Bool = true) {
         stopServer()
         let portToTry = overridePort ?? preferredPort
         listen(on: portToTry, allowFallback: overridePort == nil)
 
+        guard scanLocalProcesses else { return }
         refreshLocalAIProcesses()
         processScanTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshLocalAIProcesses() }
@@ -238,6 +317,9 @@ public final class AIAgentBridgeService {
     public func stopServer() {
         processScanTimer?.invalidate()
         processScanTimer = nil
+        processScanRequest &+= 1
+        detectedRuns.removeAll()
+        instrumentedSessions.removeAll()
         for (_, waiter) in waiters {
             waiter.timeoutItem.cancel()
             waiter.connection.cancel()
@@ -249,23 +331,23 @@ public final class AIAgentBridgeService {
     }
 
     public func refreshLocalAIProcesses() {
+        processScanRequest &+= 1
+        let request = processScanRequest
         Task.detached { [weak self] in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/ps")
             process.arguments = ["-axo", "pid=,pcpu=,etime=,comm="]
             let pipe = Pipe()
             process.standardOutput = pipe
-            process.standardError = Pipe()
+            process.standardError = FileHandle.nullDevice
             var detected: [AgentSession] = []
             let lang = L10n.currentLanguage
             do {
                 try process.run()
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
                 process.waitUntilExit()
-                if process.terminationStatus == 0 {
-                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                    if let output = String(data: data, encoding: .utf8) {
-                        detected = Self.parseProcessListOutput(output, language: lang)
-                    }
+                if process.terminationStatus == 0, let output = String(data: data, encoding: .utf8) {
+                    detected = Self.parseProcessListOutput(output, language: lang)
                 }
             } catch {
                 detected = []
@@ -273,10 +355,90 @@ public final class AIAgentBridgeService {
             let activities = AgentActivityReader.readAll(language: lang)
             detected = Self.mergeProcesses(detected, with: activities, language: lang)
             await MainActor.run {
-                guard let self else { return }
+                guard let self, self.processScanRequest == request else { return }
                 self.detectedProcessSessions = detected
+                self.lastLocalScanAt = .now
+                if self.processScanTimer != nil {
+                    self.observeLocalActivity(detected)
+                }
                 self.recomputeActiveSessions()
             }
+        }
+    }
+
+    func observeLocalActivity(_ sessions: [AgentSession], at now: Date = Date()) {
+        guard let observability, observability.canCapture else {
+            detectedRuns.removeAll()
+            return
+        }
+        let current = Dictionary(sessions.lazy.filter {
+            $0.source == .localSession && !self.instrumentedSessions.contains(Self.sessionKey($0.agent, $0.session))
+        }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        for id in Array(detectedRuns.keys) {
+            guard var run = detectedRuns[id] else { continue }
+            if current[id]?.isWorking == true, current[id]?.turnID == run.turnID {
+                run.missedPolls = 0
+                detectedRuns[id] = run
+                continue
+            }
+            if current[id] == nil, run.missedPolls == 0 {
+                run.missedPolls = 1
+                detectedRuns[id] = run
+                continue
+            }
+
+            detectedRuns.removeValue(forKey: id)
+            // Record a single timed span only after its transition. A real hook might arrive
+            // after the first poll and will replace the pending native sample.
+            _ = observability.ingest(AgentObservationInput(
+                agent: run.agent,
+                session: run.session,
+                status: current[id].flatMap { session in
+                    guard session.turnID == run.turnID else { return nil }
+                    return switch session.status {
+                    case "idle", "completed": "completed"
+                    case "failed", "cancelled": session.status
+                    default: nil
+                    }
+                } ?? "unobserved",
+                detail: "",
+                step: "local_activity",
+                kind: .session,
+                durationMilliseconds: max(0, now.timeIntervalSince(run.firstSeenAt) * 1_000),
+                traceID: UUID(),
+                traceEnd: true,
+                timestamp: now
+            ), includePayload: false)
+        }
+        for (id, session) in current where session.isWorking && detectedRuns[id] == nil {
+            detectedRuns[id] = DetectedRun(agent: session.agent, session: session.session, turnID: session.turnID, firstSeenAt: now)
+        }
+    }
+
+    private func registerInstrumentedSession(agent: String, session: String) {
+        let key = Self.sessionKey(agent, session)
+        guard instrumentedSessions.insert(key).inserted else { return }
+        detectedRuns = detectedRuns.filter { Self.sessionKey($0.value.agent, $0.value.session) != key }
+    }
+
+    private nonisolated static func sessionKey(_ agent: String, _ session: String) -> SessionKey {
+        SessionKey(
+            agent: agentKey(agent),
+            session: UUID(uuidString: session)?.uuidString.lowercased() ?? session
+        )
+    }
+
+    nonisolated static func sameSession(_ lhsAgent: String, _ lhsSession: String, _ rhsAgent: String, _ rhsSession: String) -> Bool {
+        sessionKey(lhsAgent, lhsSession) == sessionKey(rhsAgent, rhsSession)
+    }
+
+    private nonisolated static func agentKey(_ agent: String) -> String {
+        let key = agent.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch key {
+        case "codex", "openai codex": return "codex"
+        case "claude", "claude code", "anthropic claude code": return "claude"
+        default: return key
         }
     }
 
@@ -304,7 +466,7 @@ public final class AIAgentBridgeService {
             if comm.contains("Antigravity.app/Contents/MacOS/Antigravity") {
                 matchedAgent = "Antigravity"
             } else if baseName == "claude" && comm.contains("Claude.app/Contents/MacOS/Claude") {
-                matchedAgent = "Claude"
+                matchedAgent = "Claude Desktop"
             } else if baseName == "claude" {
                 matchedAgent = "Claude Code"
             } else if baseName == "codex" {
@@ -329,7 +491,8 @@ public final class AIAgentBridgeService {
                 status: "detected",
                 detail: L10n.agentsDetectedDetail(language),
                 tokensUsed: 0,
-                processInfo: processInfo
+                processInfo: processInfo,
+                source: .process
             ))
         }
 
@@ -343,17 +506,13 @@ public final class AIAgentBridgeService {
         with activities: [AgentActivity],
         language: ResolvedLanguage = L10n.currentLanguage
     ) -> [AgentSession] {
-        let procByAgent = Dictionary(processes.map { ($0.agent.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        let procByAgent = Dictionary(processes.map { (agentKey($0.agent), $0) }, uniquingKeysWith: { a, _ in a })
         var result: [AgentSession] = []
         var coveredAgents = Set<String>()
 
         for activity in activities {
-            let key = activity.agent.lowercased()
+            let key = agentKey(activity.agent)
             let proc = procByAgent[key]
-            // Idle logs only matter while the tool is actually open.
-            guard activity.isRunning || proc != nil else { continue }
-            // Keep at most one idle session per agent so running work stays visible.
-            if !activity.isRunning, result.contains(where: { $0.agent.lowercased() == key }) { continue }
             coveredAgents.insert(key)
 
             let task = activity.title ?? activity.request
@@ -363,35 +522,60 @@ public final class AIAgentBridgeService {
             result.append(AgentSession(
                 id: "act-\(key.replacingOccurrences(of: " ", with: "-"))-\(activity.sessionID)",
                 agent: activity.agent,
-                session: String(activity.sessionID.prefix(8)),
-                status: activity.isRunning ? "running" : "idle",
-                detail: detailParts.isEmpty ? L10n.agentsSessionInProgress(language) : detailParts.joined(separator: " · "),
-                tokensUsed: 0,
+                session: activity.sessionID,
+                status: activity.turnStatus?.rawValue ?? (activity.isRunning ? "running" : "recent"),
+                detail: detailParts.joined(separator: " · "),
+                tokensUsed: activity.tokensUsed ?? 0,
                 updatedAt: activity.updatedAt,
                 task: task,
                 currentStep: activity.currentStep,
                 project: activity.project,
-                processInfo: proc?.processInfo
+                processInfo: proc?.processInfo,
+                model: activity.model,
+                turnID: activity.turnID,
+                source: .localSession
             ))
         }
 
-        for proc in processes where !coveredAgents.contains(proc.agent.lowercased()) {
+        for proc in processes where !coveredAgents.contains(agentKey(proc.agent)) {
             result.append(proc)
         }
-        // Working sessions first, then most recently updated.
-        return result.enumerated().sorted { lhs, rhs in
-            if lhs.element.isWorking != rhs.element.isWorking { return lhs.element.isWorking }
-            return lhs.offset < rhs.offset
-        }.map(\.element)
+        return result.sorted(by: newerActivityFirst)
     }
 
-    private func recomputeActiveSessions() {
-        var merged: [AgentSession] = hookSessions
-        let hookAgentNames = Set(hookSessions.map { $0.agent.lowercased() })
-        for proc in detectedProcessSessions where !hookAgentNames.contains(proc.agent.lowercased()) {
-            merged.append(proc)
+    private nonisolated static func newerActivityFirst(_ lhs: AgentSession, _ rhs: AgentSession) -> Bool {
+        if lhs.isWorking != rhs.isWorking { return lhs.isWorking }
+        if (lhs.source == .process) != (rhs.source == .process) { return lhs.source != .process }
+        if lhs.updatedAt != rhs.updatedAt { return lhs.updatedAt > rhs.updatedAt }
+        return lhs.id < rhs.id
+    }
+
+    func recomputeActiveSessions(at now: Date = .now) {
+        hookSessions.removeAll { now.timeIntervalSince($0.updatedAt) > AgentActivityReader.recentWindow }
+        var sessionsByKey: [SessionKey: AgentSession] = [:]
+        for hook in hookSessions {
+            var session = hook
+            if session.isWorking, now.timeIntervalSince(session.updatedAt) > 90 { session.status = "recent" }
+            let key = Self.sessionKey(session.agent, session.session)
+            if let existing = sessionsByKey[key], existing.updatedAt >= session.updatedAt { continue }
+            sessionsByKey[key] = session
         }
-        merged.sort { $0.isWorking && !$1.isWorking }
+        let hookProviders = Set(sessionsByKey.values.map { Self.agentKey($0.agent) })
+        for detected in detectedProcessSessions {
+            if detected.source == .process, hookProviders.contains(Self.agentKey(detected.agent)) { continue }
+            let key = Self.sessionKey(detected.agent, detected.session)
+            if let hook = sessionsByKey[key], hook.updatedAt >= detected.updatedAt {
+                var session = hook
+                session.task = hook.task ?? detected.task
+                session.project = hook.project ?? detected.project
+                session.model = hook.model ?? detected.model
+                session.currentStep = hook.currentStep ?? detected.currentStep
+                sessionsByKey[key] = session
+            } else {
+                sessionsByKey[key] = detected
+            }
+        }
+        var merged = sessionsByKey.values.sorted(by: Self.newerActivityFirst)
         if demoModeEnabled {
             let demoList = Self.demoSessions()
             let existingIDs = Set(merged.map(\.id))
@@ -508,9 +692,9 @@ public final class AIAgentBridgeService {
         }
     }
 
-    private nonisolated static func tryParseHTTP(_ data: Data) -> ParsedHTTPRequest? {
+    nonisolated static func tryParseHTTP(_ data: Data) -> ParsedHTTPRequest? {
         let separator = Data("\r\n\r\n".utf8)
-        guard let headerEnd = data.range(of: separator) else { return nil }
+        guard data.count <= 256_000, let headerEnd = data.range(of: separator) else { return nil }
         let headerData = data[data.startIndex..<headerEnd.lowerBound]
         guard let headerString = String(data: headerData, encoding: .utf8) else { return nil }
         let lines = headerString.components(separatedBy: "\r\n")
@@ -521,11 +705,31 @@ public final class AIAgentBridgeService {
         let path = String(parts[1]).components(separatedBy: "?").first ?? "/"
 
         var contentLength = 0
+        var hasContentLength = false
+        var contentType = ""
+        var host = ""
+        var hasBrowserHeaders = false
         for line in lines.dropFirst() {
-            let lower = line.lowercased()
-            if lower.hasPrefix("content-length:") {
-                let value = lower.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)
-                contentLength = Int(value) ?? 0
+            let header = line.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            guard header.count == 2 else { return nil }
+            let name = header[0].trimmingCharacters(in: .whitespaces).lowercased()
+            let value = header[1].trimmingCharacters(in: .whitespaces).lowercased()
+            switch name {
+            case "content-length":
+                guard !hasContentLength, let length = Int(value), length >= 0,
+                      length <= 256_000 - headerEnd.upperBound else { return nil }
+                hasContentLength = true
+                contentLength = length
+            case "content-type":
+                contentType = value.split(separator: ";", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces) ?? ""
+            case "host":
+                host = value
+            case "origin", "sec-fetch-site":
+                hasBrowserHeaders = true
+            case "transfer-encoding":
+                return nil
+            default:
+                break
             }
         }
         let bodyStart = headerEnd.upperBound
@@ -534,7 +738,15 @@ public final class AIAgentBridgeService {
             return nil
         }
         let body = Data(availableBody.prefix(contentLength))
-        return ParsedHTTPRequest(method: method, path: path, body: body)
+        let authority = host.split(separator: ":", omittingEmptySubsequences: false)
+        let isLocalAuthority = authority.first.map { $0 == "127.0.0.1" || $0 == "localhost" } == true
+            && (authority.count == 1 || (authority.count == 2 && UInt16(authority[1]) != nil))
+        return ParsedHTTPRequest(
+            method: method,
+            path: path,
+            body: body,
+            isLocalHookJSON: isLocalAuthority && contentType == "application/json" && !hasBrowserHeaders
+        )
     }
 
     private func route(request: ParsedHTTPRequest, connection: NWConnection) {
@@ -572,34 +784,11 @@ public final class AIAgentBridgeService {
         }
 
         if request.method == "POST" && request.path == "/api/agent/event" {
-            guard let dict = try? JSONSerialization.jsonObject(with: request.body) as? [String: Any] else {
-                Self.sendHTTPJSON(connection: connection, status: "400 Bad Request", json: "{\"ok\":false,\"error\":\"invalid_json\"}")
-                return
-            }
-            let agent = (dict["agent"] as? String) ?? "AI Agent"
-            let session = (dict["session"] as? String) ?? "default"
-            let status = (dict["status"] as? String) ?? "running"
-            let detail = (dict["detail"] as? String) ?? "工作中..."
-            let tokens = (dict["tokensUsed"] as? Int) ?? 0
-            let id = "\(agent)::\(session)"
-            let updated = AgentSession(
-                id: id,
-                agent: agent,
-                session: session,
-                status: status,
-                detail: detail,
-                tokensUsed: tokens,
-                task: (dict["task"] as? String)?.nilIfBlank,
-                currentStep: ((dict["step"] as? String) ?? (dict["currentStep"] as? String))?.nilIfBlank ?? detail.nilIfBlank,
-                project: (dict["project"] as? String)?.nilIfBlank
-            )
-            if let idx = hookSessions.firstIndex(where: { $0.id == id }) {
-                hookSessions[idx] = updated
+            if let response = processAgentEvent(request) {
+                Self.sendHTTPJSON(connection: connection, status: "200 OK", json: response)
             } else {
-                hookSessions.insert(updated, at: 0)
+                Self.sendHTTPJSON(connection: connection, status: "400 Bad Request", json: "{\"ok\":false,\"error\":\"invalid_json\"}")
             }
-            recomputeActiveSessions()
-            Self.sendHTTPJSON(connection: connection, status: "200 OK", json: "{\"ok\":true,\"id\":\"\(Self.jsonEscape(id))\"}")
             return
         }
 
@@ -703,6 +892,128 @@ public final class AIAgentBridgeService {
         Self.sendHTTPJSON(connection: connection, status: "404 Not Found", json: "{\"ok\":false,\"error\":\"not_found\"}")
     }
 
+    func processAgentEvent(_ request: ParsedHTTPRequest) -> String? {
+        guard let dict = try? JSONSerialization.jsonObject(with: request.body) as? [String: Any] else { return nil }
+        let agent = (dict["agent"] as? String) ?? "AI Agent"
+        let session = (dict["session"] as? String) ?? "default"
+        let status = (dict["status"] as? String) ?? "running"
+        let traceStatus = (dict["traceStatus"] as? String)?.nilIfBlank
+        let kind = (dict["kind"] as? String).flatMap { AgentObservationKind(rawValue: $0.lowercased()) }
+        let traceEnd = (dict["traceEnd"] as? NSNumber).flatMap {
+            CFGetTypeID($0) == CFBooleanGetTypeID() ? $0.boolValue : nil
+        }
+        let stepIsOver = [.completed, .failed].contains(AgentRunPhase(status))
+        let isStep = kind != nil && kind != .session
+        let liveStatus = traceStatus ?? (stepIsOver && traceEnd != true && (isStep || traceEnd == false) ? "running" : status)
+        let detail = (dict["detail"] as? String) ?? "工作中..."
+        let tokens = (dict["tokensUsed"] as? Int) ?? 0
+        let id = "\(agent)::\(session)"
+        var updated = AgentSession(
+            id: id,
+            agent: agent,
+            session: session,
+            status: liveStatus,
+            detail: detail,
+            tokensUsed: tokens,
+            task: (dict["task"] as? String)?.nilIfBlank,
+            currentStep: ((dict["step"] as? String) ?? (dict["currentStep"] as? String))?.nilIfBlank ?? detail.nilIfBlank,
+            project: (dict["project"] as? String)?.nilIfBlank,
+            model: (dict["model"] as? String)?.nilIfBlank,
+            turnID: ((dict["turnId"] ?? dict["turnID"]) as? String)?.nilIfBlank
+        )
+        let captured: (AgentTrace, UUID)?
+        if request.isLocalHookJSON, let observability, observability.canCapture {
+            captured = Self.captureEvent(
+                from: dict, agent: agent, session: session, status: status, using: observability
+            )
+        } else {
+            captured = nil
+        }
+        if let (trace, observationID) = captured,
+           trace.observations.contains(where: { $0.id == observationID }) {
+            updated.traceID = trace.id
+            updated.observationID = observationID
+            registerInstrumentedSession(agent: agent, session: session)
+        }
+        if let idx = hookSessions.firstIndex(where: { Self.sameSession($0.agent, $0.session, agent, session) }) {
+            hookSessions[idx] = updated
+        } else {
+            hookSessions.insert(updated, at: 0)
+        }
+        recomputeActiveSessions()
+        let traceInfo = captured.map { trace, observationID in
+            ",\"traceId\":\"\(trace.id.uuidString)\",\"observationId\":\"\(observationID.uuidString)\""
+        } ?? ""
+        return "{\"ok\":true,\"id\":\"\(Self.jsonEscape(id))\",\"traceCaptured\":\(captured != nil)\(traceInfo)}"
+    }
+
+    private static func captureEvent(
+        from payload: [String: Any],
+        agent: String,
+        session: String,
+        status: String,
+        using observability: AgentObservabilityService
+    ) -> (AgentTrace, UUID)? {
+        func number(_ key: String) -> NSNumber? {
+            guard let value = payload[key] as? NSNumber,
+                  CFGetTypeID(value) != CFBooleanGetTypeID() else { return nil }
+            return value
+        }
+        func uuid(_ idKey: String, _ alias: String) -> (isValid: Bool, id: UUID?) {
+            guard let value = payload[idKey] ?? payload[alias], !(value is NSNull) else { return (true, nil) }
+            let id = (value as? String).flatMap(UUID.init(uuidString:))
+            return (id != nil, id)
+        }
+
+        let traceID = uuid("traceId", "traceID")
+        let observationID = uuid("observationId", "observationID")
+        let parentID = uuid("parentObservationId", "parentObservationID")
+        guard traceID.isValid, observationID.isValid, parentID.isValid else { return nil }
+        let timestamp: Date
+        if let rawTime = payload["timestamp"], !(rawTime is NSNull) {
+            if let value = rawTime as? String, let date = AgentObservabilityService.parseTimestamp(value) {
+                timestamp = date
+            } else if let seconds = number("timestamp")?.doubleValue, seconds.isFinite {
+                timestamp = Date(timeIntervalSince1970: seconds)
+            } else {
+                return nil
+            }
+        } else {
+            timestamp = Date()
+        }
+        let traceEnd = (payload["traceEnd"] as? NSNumber).flatMap { value in
+            CFGetTypeID(value) == CFBooleanGetTypeID() ? value.boolValue : nil
+        }
+        let id = observationID.id ?? UUID()
+        let trace = observability.ingest(AgentObservationInput(
+            agent: agent,
+            session: session,
+            status: status,
+            detail: payload["detail"] as? String ?? "",
+            project: payload["project"] as? String,
+            task: payload["task"] as? String,
+            step: (payload["step"] ?? payload["currentStep"]) as? String,
+            model: payload["model"] as? String,
+            input: payload["input"] as? String,
+            output: payload["output"] as? String,
+            kind: (payload["kind"] as? String).flatMap { AgentObservationKind(rawValue: $0.lowercased()) },
+            tokens: number("tokens") as? Int,
+            durationMilliseconds: (number("durationMilliseconds") ?? number("durationMs"))?.doubleValue,
+            costUSD: number("costUSD")?.doubleValue,
+            error: payload["error"] as? String,
+            traceID: traceID.id,
+            turnID: (payload["turnId"] ?? payload["turnID"]) as? String,
+            observationID: id,
+            parentObservationID: parentID.id,
+            traceStatus: payload["traceStatus"] as? String,
+            traceEnd: traceEnd,
+            inputTokens: number("inputTokens") as? Int,
+            outputTokens: number("outputTokens") as? Int,
+            timestamp: timestamp
+        ))
+        return trace.map { ($0, id) }
+    }
+
     private func loadUsage() {
         guard let data = try? Data(contentsOf: usageFileURL),
               let decoded = try? JSONDecoder().decode([AIUsageProvider].self, from: data) else {
@@ -736,11 +1047,23 @@ public final class AIAgentBridgeService {
     }
 
     private nonisolated static func jsonEscape(_ raw: String) -> String {
-        raw
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "\n", with: "\\n")
-            .replacingOccurrences(of: "\r", with: "")
+        var escaped = ""
+        for scalar in raw.unicodeScalars {
+            switch scalar {
+            case "\\": escaped += "\\\\"
+            case "\"": escaped += "\\\""
+            case "\n": escaped += "\\n"
+            case "\r": escaped += "\\r"
+            case "\t": escaped += "\\t"
+            default:
+                if scalar.value < 0x20 {
+                    escaped += String(format: "\\u%04x", scalar.value)
+                } else {
+                    escaped.unicodeScalars.append(scalar)
+                }
+            }
+        }
+        return escaped
     }
 
     private static func demoSessions() -> [AgentSession] {
@@ -754,7 +1077,8 @@ public final class AIAgentBridgeService {
                 tokensUsed: 48200,
                 task: "优化 Liquid Glass 触控弹性",
                 currentStep: "编辑 IslandMaterialBackground.swift",
-                project: "Finch"
+                project: "Finch",
+                source: .demo
             ),
             AgentSession(
                 id: "demo-codex-1",
@@ -765,7 +1089,8 @@ public final class AIAgentBridgeService {
                 tokensUsed: 19400,
                 task: "补全几何解析测试",
                 currentStep: "校验 IslandGeometryResolver 边界用例",
-                project: "Finch"
+                project: "Finch",
+                source: .demo
             )
         ]
     }

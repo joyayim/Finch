@@ -103,6 +103,33 @@ public enum LyricsParser {
 @MainActor
 @Observable
 public final class NowPlayingService {
+    enum PlayerSource: Equatable, Sendable {
+        case spotify
+        case appleMusic
+
+        var bundleID: String { self == .spotify ? "com.spotify.client" : "com.apple.Music" }
+        var name: String { self == .spotify ? "Spotify" : "Apple Music" }
+    }
+
+    struct PlayerTrack: Equatable, Sendable {
+        let source: PlayerSource
+        let title: String
+        let artist: String
+        let album: String
+        let isPlaying: Bool
+        let elapsed: Double
+        let duration: Double
+        let artworkURL: String?
+    }
+
+    enum PlayerRead: Equatable, Sendable {
+        case track(PlayerTrack)
+        case idle
+        case noPlayer
+        case permissionDenied
+        case unavailable
+    }
+
     public var currentTrack: TrackInfo
     public var isPlaying: Bool = false
     public var elapsed: TimeInterval = 0
@@ -371,17 +398,11 @@ public final class NowPlayingService {
     }
 
     private func activePlayerBundleID() -> String? {
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        switch mediaSourcePreference {
-        case .spotify:
-            return running.contains("com.spotify.client") ? "com.spotify.client" : nil
-        case .appleMusic:
-            return running.contains("com.apple.Music") ? "com.apple.Music" : nil
-        case .system:
-            if running.contains("com.spotify.client") { return "com.spotify.client" }
-            if running.contains("com.apple.Music") { return "com.apple.Music" }
-            return nil
-        }
+        let sources = runningPlayerSources()
+        if isUsingRealPlayer, let active = sources.first(where: {
+            $0.name == currentTrack.sourceApp || ($0 == .appleMusic && currentTrack.sourceApp == "Music")
+        }) { return active.bundleID }
+        return sources.first?.bundleID
     }
 
     private func runPlayerCommand(action: String) {
@@ -391,14 +412,36 @@ public final class NowPlayingService {
         Task.detached { _ = Self.runOsascript(script) }
     }
 
-    public func pollExternalPlayers() {
+    private func runningPlayerSources() -> [PlayerSource] {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        let allowSpotify = (mediaSourcePreference == .system || mediaSourcePreference == .spotify)
-        let allowMusic = (mediaSourcePreference == .system || mediaSourcePreference == .appleMusic)
-        let musicRunning = allowMusic && running.contains("com.apple.Music")
-        let spotifyRunning = allowSpotify && running.contains("com.spotify.client")
+        let allowed: [PlayerSource] = switch mediaSourcePreference {
+        case .system: [.spotify, .appleMusic]
+        case .spotify: [.spotify]
+        case .appleMusic: [.appleMusic]
+        }
+        return allowed.filter { running.contains($0.bundleID) }
+    }
 
-        guard musicRunning || spotifyRunning else {
+    /// Reads the desktop player's current metadata. This does not sample audio,
+    /// use Finch's demo track, or start the lyrics/artwork enrichment pipeline.
+    func readForLauncher() async -> PlayerRead {
+        let sources = runningPlayerSources()
+        guard !sources.isEmpty else { return .noPlayer }
+        let worker = Task.detached(priority: .userInitiated) {
+            Self.selectPlayer(sources: sources) { Self.queryPlayer($0, includeArtworkURL: false) }
+        }
+        return await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+    }
+
+    public func pollExternalPlayers() {
+        let sources = runningPlayerSources()
+        guard !sources.isEmpty else {
+            refreshTask?.cancel()
+            refreshTask = nil
             isUsingRealPlayer = false
             if !demoModeEnabled {
                 currentTrack = Self.emptyTrack
@@ -410,20 +453,24 @@ public final class NowPlayingService {
             return
         }
 
-        refreshTask?.cancel()
+        guard refreshTask == nil else { return }
+        let preference = mediaSourcePreference
         refreshTask = Task.detached { [weak self] in
-            var result: (String, String, String, String, Bool, Double, Double, String)?
             let t0 = ProcessInfo.processInfo.systemUptime
-            if spotifyRunning, let parsed = Self.queryPlayer(appName: "Spotify") {
-                result = parsed
-            } else if musicRunning, let parsed = Self.queryPlayer(appName: "Music") {
-                result = parsed
-            }
+            let result = Self.selectPlayer(sources: sources) { Self.queryPlayer($0, includeArtworkURL: true) }
             let t1 = ProcessInfo.processInfo.systemUptime
             let queryLatency = max(0, t1 - t0)
             await MainActor.run {
-                guard let self else { return }
-                if let (source, title, artist, album, playing, pos, dur, artURL) = result, !title.isEmpty {
+                guard let self, !Task.isCancelled else { return }
+                self.refreshTask = nil
+                guard self.mediaSourcePreference == preference else {
+                    self.pollExternalPlayers()
+                    return
+                }
+                if case .track(let track) = result, self.runningPlayerSources().contains(track.source) {
+                    let source = track.source == .spotify ? "Spotify" : "Music"
+                    let (title, artist, album, playing, pos, dur) =
+                        (track.title, track.artist, track.album, track.isPlaying, track.elapsed, track.duration)
                     let compensatedPos = playing ? (pos + queryLatency * 0.5) : pos
                     let trackID = "\(source)-\(title)-\(artist)"
                     let sameTrack = self.isUsingRealPlayer && self.currentTrack.id == trackID
@@ -455,7 +502,7 @@ public final class NowPlayingService {
                                 accentEndHex: self.currentTrack.accentEndHex,
                                 sourceApp: source,
                                 lyrics: self.currentTrack.lyrics,
-                                artworkURL: artURL.isEmpty ? self.currentTrack.artworkURL : artURL
+                                artworkURL: track.artworkURL ?? self.currentTrack.artworkURL
                             )
                         }
                     } else {
@@ -470,7 +517,7 @@ public final class NowPlayingService {
                             accentEndHex: cachedAccent?.1 ?? (source == "Spotify" ? "#0EA5E9" : "#7C3AED"),
                             sourceApp: source,
                             lyrics: [],
-                            artworkURL: artURL.isEmpty ? nil : artURL
+                            artworkURL: track.artworkURL
                         )
                         self.currentTrack = newTrack
                         self.elapsed = compensatedPos
@@ -774,48 +821,88 @@ public final class NowPlayingService {
         return (nil, [])
     }
 
-    private nonisolated static func queryPlayer(appName: String) -> (String, String, String, String, Bool, Double, Double, String)? {
-        let script: String
-        if appName == "Spotify" {
-            script = """
-            tell application "Spotify"
-                if player state is stopped then return ""
-                set tName to name of current track
-                set tArtist to artist of current track
-                set tAlbum to album of current track
-                set tPos to player position
-                set tDur to duration of current track
-                set tArt to ""
-                try
-                    set tArt to artwork url of current track
-                end try
-                set pState to (player state is playing)
-                return tName & "|||" & tArtist & "|||" & tAlbum & "|||" & (pState as string) & "|||" & (tPos as string) & "|||" & (tDur as string) & "|||" & tArt
-            end tell
-            """
-        } else {
-            script = """
-            tell application "\(appName)"
-                if player state is stopped then return ""
-                set tName to name of current track
-                set tArtist to artist of current track
-                set tAlbum to album of current track
-                set tPos to player position
-                set tDur to duration of current track
-                set pState to (player state is playing)
-                return tName & "|||" & tArtist & "|||" & tAlbum & "|||" & (pState as string) & "|||" & (tPos as string) & "|||" & (tDur as string) & "|||"
-            end tell
-            """
+    nonisolated static func selectPlayer(sources: [PlayerSource], read: (PlayerSource) -> PlayerRead) -> PlayerRead {
+        var paused: PlayerTrack?
+        var denied = false
+        var unreadable = false
+        for source in sources {
+            guard !Task.isCancelled else { return .unavailable }
+            switch read(source) {
+            case .track(let track):
+                if track.isPlaying { return .track(track) }
+                if paused == nil { paused = track }
+            case .permissionDenied: denied = true
+            case .unavailable: unreadable = true
+            case .idle, .noPlayer: break
+            }
         }
+        if let paused { return .track(paused) }
+        if denied { return .permissionDenied }
+        return unreadable ? .unavailable : .idle
+    }
 
-        guard let output = runOsascript(script), !output.isEmpty else { return nil }
+    private nonisolated static func queryPlayer(_ source: PlayerSource, includeArtworkURL: Bool) -> PlayerRead {
+        let readArtwork = includeArtworkURL && source == .spotify ? """
+            try
+                set tArt to artwork url of current track
+            end try
+            """ : ""
+        let script = """
+        if application id "\(source.bundleID)" is not running then return ""
+        try
+            with timeout of 3 seconds
+                tell application id "\(source.bundleID)"
+                    set stateNow to player state
+                    if stateNow is stopped then return ""
+                    set tName to name of current track
+                    set tArtist to ""
+                    set tAlbum to ""
+                    set tPos to 0
+                    set tDur to 0
+                    set tArt to ""
+                    try
+                        set tArtist to artist of current track
+                    end try
+                    try
+                        set tAlbum to album of current track
+                    end try
+                    try
+                        set tPos to player position
+                    end try
+                    try
+                        set tDur to duration of current track
+                    end try
+                    \(readArtwork)
+                    set pState to (stateNow is playing)
+                    return tName & "|||" & tArtist & "|||" & tAlbum & "|||" & (pState as string) & "|||" & (tPos as string) & "|||" & (tDur as string) & "|||" & tArt
+                end tell
+            end timeout
+        on error errorMessage number errorNumber
+            if errorNumber is -1743 then return "FINCH_AUTOMATION_DENIED"
+            error errorMessage number errorNumber
+        end try
+        """
+        return parsePlayerRead(runOsascript(script), source: source)
+    }
+
+    nonisolated static func parsePlayerRead(_ output: String?, source: PlayerSource) -> PlayerRead {
+        guard let output else { return .unavailable }
+        if output.isEmpty { return .idle }
+        if output == "FINCH_AUTOMATION_DENIED" { return .permissionDenied }
         let parts = output.components(separatedBy: "|||")
-        guard parts.count >= 6 else { return nil }
-        let rawDur = Double(parts[5]) ?? 180
-        let duration = appName == "Spotify" && rawDur > 1000 ? rawDur / 1000.0 : rawDur
-        let pos = Double(parts[4]) ?? 0
-        let artURL = parts.count >= 7 ? parts[6] : ""
-        return (appName, parts[0], parts[1], parts[2], parts[3] == "true", pos, duration, artURL)
+        guard parts.count == 7, parts[3] == "true" || parts[3] == "false" else { return .unavailable }
+        let title = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return .idle }
+        func number(_ text: String) -> Double {
+            guard let value = Double(text.replacingOccurrences(of: ",", with: ".")), value.isFinite else { return 0 }
+            return max(0, value)
+        }
+        let duration = number(parts[5]) / (source == .spotify ? 1000 : 1)
+        return .track(PlayerTrack(
+            source: source, title: title, artist: parts[1], album: parts[2],
+            isPlaying: parts[3] == "true", elapsed: number(parts[4]), duration: duration,
+            artworkURL: parts[6].isEmpty ? nil : parts[6]
+        ))
     }
 
     private nonisolated static func runOsascript(_ script: String) -> String? {
@@ -824,12 +911,12 @@ public final class NowPlayingService {
         process.arguments = ["-e", script]
         let pipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = Pipe()
+        process.standardError = FileHandle.nullDevice
         do {
             try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             guard process.terminationStatus == 0 else { return nil }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
         } catch {
             return nil
