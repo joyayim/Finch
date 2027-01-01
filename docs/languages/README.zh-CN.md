@@ -18,7 +18,7 @@
   <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 及更新版本；兼容 macOS 14、15 和 26" /></a>
   <a href="../INSTALL.md#中文安装指南"><img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Apple%20%E8%8A%AF%E7%89%87-24292F?style=flat&amp;logo=apple" alt="Apple 芯片" /></a>
   <a href="../../CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-57606a?style=flat" alt="MIT" /></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
 </p>
 
 <p>
@@ -212,4 +212,4 @@ NOTARY_PROFILE="finch-notary" \
 - [贡献指南](../../CONTRIBUTING.md)说明如何构建、测试和提交改动。
 - 参阅[社区行为准则](../../CODE_OF_CONDUCT.md)和[无障碍说明](../../ACCESSIBILITY.md#finch-无障碍说明)。如果发现安全漏洞，请按照[安全政策](../../SECURITY.md#报告安全问题)私下报告。
 
-Finch 按照 [MIT 许可证](../../LICENSE)发布。
+[MIT + NO CLAUDE](../../LICENSE) 是基于 MIT 的自定义许可证。它禁止将许可证涵盖的 Finch 代码或文档用于 Anthropic 的 Claude 模型。早期版本已授予的 [MIT 权利](../licenses/legacy-mit.txt)继续有效。

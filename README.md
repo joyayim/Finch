@@ -18,7 +18,7 @@
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 and later; compatibility build for macOS 14, 15, and 26" /></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Platform-Apple%20Silicon-24292F?style=flat&amp;logo=apple" alt="Apple silicon" /></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-57606a?style=flat" alt="MIT" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
 </p>
 
 <p>
@@ -232,4 +232,4 @@ See the [entitlements](Packaging/Finch.entitlements), [original logo](finch-logo
 - The [contributing guide](CONTRIBUTING.md) explains how to build, test, and submit changes.
 - See the [code of conduct](CODE_OF_CONDUCT.md) and the [accessibility statement](ACCESSIBILITY.md). Follow the [security policy](SECURITY.md) to report a vulnerability privately.
 
-Finch is released under the [MIT License](LICENSE).
+[MIT + NO CLAUDE](LICENSE) is a custom MIT-based license. It prohibits using covered Finch code or documentation with Anthropic’s Claude models. [MIT permissions](docs/licenses/legacy-mit.txt) granted for earlier versions remain in effect.

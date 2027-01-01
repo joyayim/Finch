@@ -18,7 +18,7 @@
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/macOS-27%2B%20%7C%2014%20%2F%2015%20%2F%2026-0075CA?style=flat" alt="macOS 27 이상 기본판과 macOS 14, 15, 26 호환판" /></a>
   <a href="../INSTALL.md"><img src="https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-Apple%20%EC%8B%A4%EB%A6%AC%EC%BD%98-24292F?style=flat&amp;logo=apple" alt="Apple Silicon" /></a>
   <a href="../../CONTRIBUTING.md"><img src="https://img.shields.io/badge/Swift-6.4-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Swift 6.4" /></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-MIT-57606a?style=flat" alt="MIT" /></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-MIT%20%2B%20NO%20CLAUDE-57606a?style=flat" alt="MIT + NO CLAUDE" /></a>
 </p>
 
 <p>
@@ -212,4 +212,4 @@ NOTARY_PROFILE="finch-notary" \
 - [기여 가이드](../../CONTRIBUTING.md)에서 빌드, 테스트, 변경 사항 제출 방법을 안내합니다.
 - [행동 강령](../../CODE_OF_CONDUCT.md)과 [접근성 안내](../../ACCESSIBILITY.md)를 참고하세요. 취약점은 [보안 정책](../../SECURITY.md)에 따라 비공개로 신고하세요.
 
-Finch는 [MIT 라이선스](../../LICENSE)로 배포됩니다.
+[MIT + NO CLAUDE](../../LICENSE)는 MIT를 기반으로 한 별도 라이선스입니다. 이 라이선스가 적용되는 Finch 코드나 문서를 Anthropic의 Claude 모델에 사용하는 것을 금지합니다. 이전 버전에 부여된 [MIT 라이선스 권한](../licenses/legacy-mit.txt)은 계속 유효합니다.
