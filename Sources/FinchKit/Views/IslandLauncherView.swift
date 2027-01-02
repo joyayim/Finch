@@ -33,6 +33,7 @@ struct IslandLauncherView: View {
     @State private var aiReply: AIReply?
     @State private var historyEntryID: LauncherAIHistory.Entry.ID?
     @State private var historyIndex = 0
+    @State private var automaticConversationID: UUID?
     @State private var chatSession = LauncherAIChatSession()
     @State private var presentedActionID: UUID?
 
@@ -173,9 +174,13 @@ struct IslandLauncherView: View {
         false
     }
 
+    private var isAIChatWorkspaceActive: Bool {
+        scope == .ai && activeAIAttempt == nil
+    }
+
     private var selectedHistoryIndex: Int? {
-        guard scope == .ai, activeAIAttempt == nil, request.localRead == nil,
-              chatSession.isShowingHistory, request.query.isEmpty else { return nil }
+        guard isAIChatWorkspaceActive, request.query.isEmpty,
+              chatSession.messages.isEmpty, chatSession.isSidebarVisible else { return nil }
         return chatSession.effectiveHistoryIndex(count: history.conversations.count)
     }
 
@@ -208,8 +213,8 @@ struct IslandLauncherView: View {
     }
 
     private var responseLayout: LauncherAIResponseLayout? {
-        if scope == .ai && activeAIAttempt == nil && request.localRead == nil && chatSession.needsExpandedLayout {
-            return .init(isWaiting: chatSession.isWaitingForFirstToken, bodyHeight: chatSession.bodyHeight)
+        if isAIChatWorkspaceActive {
+            return .init(isWaiting: false, bodyHeight: 280)
         }
         guard activeAIAttempt != nil else { return nil }
         switch aiReply {
@@ -231,7 +236,9 @@ struct IslandLauncherView: View {
         let runningAttempt = isAnswerStopped ? nil : activeAIAttempt
         let layout = responseLayout
         return VStack(alignment: .leading, spacing: 10) {
-            searchField
+            if !isAIChatWorkspaceActive {
+                searchField
+            }
             scopeBar
             if scope == .files {
                 IslandLauncherFileFilterBar(
@@ -343,7 +350,9 @@ struct IslandLauncherView: View {
             scopeButton(.files, title: Copy.files(language), symbol: "folder")
             scopeButton(.ai, title: "AI", symbol: "sparkles")
             Spacer(minLength: 8)
-            if scope == .ai, activeAIAttempt != nil, !history.conversations.isEmpty {
+            if isAIChatWorkspaceActive {
+                iconButton("chevron.up", label: Copy.close(language), action: onClose)
+            } else if scope == .ai, activeAIAttempt != nil, !history.conversations.isEmpty {
                 aiButton(Copy.aiHistory(language), symbol: "clock", action: showAIHistory)
             } else if isSearching {
                 ProgressView()
@@ -379,6 +388,28 @@ struct IslandLauncherView: View {
     private var resultsPanel: some View {
         if activeAIAttempt != nil {
             aiPanel
+        } else if scope == .ai {
+            IslandLauncherAIChatView(
+                query: $query,
+                focusRequest: focusRequest,
+                session: chatSession,
+                history: history,
+                localReadHint: chatLocalReadHint,
+                language: language,
+                accent: accent,
+                onMove: move,
+                onSubmit: openSelection,
+                onCancel: cancelOrClose,
+                onQuickPrompt: submitQuickPrompt,
+                onOpenAISettings: onOpenAISettings,
+                onNewChat: {
+                    clearAIAttempt()
+                    query = ""
+                    chatSession.startNewChat()
+                    focusRequest += 1
+                },
+                onRequestFocus: { focusRequest += 1 }
+            )
         } else if let read = request.localRead {
             switch read {
             case .folder(let folder):
@@ -402,23 +433,6 @@ struct IslandLauncherView: View {
                         .accessibilityIdentifier("launcher-desktop-document-summary")
                 }
             }
-        } else if scope == .ai {
-            IslandLauncherAIChatView(
-                session: chatSession,
-                history: history,
-                pendingQuery: request.query,
-                language: language,
-                accent: accent,
-                onSubmitPendingQuery: { submitAI(request) },
-                onOpenAISettings: onOpenAISettings,
-                onNewChat: {
-                    clearAIAttempt()
-                    query = ""
-                    chatSession.startNewChat()
-                    focusRequest += 1
-                },
-                onRequestFocus: { focusRequest += 1 }
-            )
         } else if canSubmit {
             VStack(spacing: 8) {
                 Image(systemName: "sparkles")
@@ -651,6 +665,9 @@ struct IslandLauncherView: View {
                     if interrupted {
                         iconButton("arrow.clockwise", label: Copy.aiRetry(language)) { submitAI(request) }
                     }
+                    aiButton(Copy.aiContinueChat(language), symbol: "bubble.left.and.bubble.right") {
+                        promoteAutomaticAnswerToChat(text)
+                    }
                     iconButton("doc.on.doc", label: Copy.aiCopy(language)) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(text, forType: .string)
@@ -837,7 +854,7 @@ struct IslandLauncherView: View {
             } else if history.hasStorageError, scope == .ai || activeAIAttempt != nil {
                 Label(Copy.aiHistoryStorageFailed(language), systemImage: "exclamationmark.circle")
                     .foregroundStyle(.orange)
-            } else if historyEntry != nil || showsHistoryList || (scope == .ai && activeAIAttempt == nil && chatSession.isShowingHistory) {
+            } else if historyEntry != nil || showsHistoryList {
                 Label(Copy.aiHistoryOnDevice(language), systemImage: "internaldrive")
                     .foregroundStyle(.white.opacity(0.62))
             } else if scope == .ai || willAskAutomatically || activeAIAttempt != nil {
@@ -848,7 +865,15 @@ struct IslandLauncherView: View {
                     .foregroundStyle(.white.opacity(0.62))
             }
             Spacer(minLength: 8)
-            if responseLayout != nil {
+            if isAIChatWorkspaceActive {
+                if selectedHistoryIndex != nil {
+                    shortcutHint("↑↓", Copy.move(language))
+                    shortcutHint("↵", Copy.open(language))
+                } else if !chatSession.isStreaming {
+                    shortcutHint("↵", Copy.aiSend(language))
+                }
+                shortcutHint("⌘N", Copy.aiNewChat(language))
+            } else if responseLayout != nil {
                 // Answer controls are in the result area; search result shortcuts don't apply.
             } else if isLocalRequest, case .actionChoices = aiReply {
                 shortcutHint("↑↓", Copy.move(language))
@@ -919,10 +944,41 @@ struct IslandLauncherView: View {
         submitAI(request, automatic: true)
     }
 
+    private var chatLocalReadHint: (icon: String, text: String)? {
+        guard let read = request.localRead else { return nil }
+        switch read {
+        case .trackBackground:
+            return ("waveform", Copy.trackBackgroundPrompt(language))
+        case .desktopDocument(let name):
+            return ("doc.text", String(format: Copy.desktopDocumentPrompt(language), name))
+        default:
+            return nil
+        }
+    }
+
+    private func submitQuickPrompt(_ prompt: String) {
+        query = prompt
+        dispatchAI(request: SearchRequest(input: prompt, scope: .ai), automatic: false)
+    }
+
+    private func promoteAutomaticAnswerToChat(_ answer: String) {
+        let question = request.query
+        let savedID = automaticConversationID
+        clearAIAttempt()
+        chatSession.adoptConversation(id: savedID, question: question, answer: answer)
+        query = ""
+        scope = .ai
+        focusRequest += 1
+    }
+
     private func submitAI(_ request: SearchRequest, automatic: Bool = false) {
         guard request == self.request, !automatic || request.localRead == nil,
               canSubmit, !hasMarkedSearchText, openTask == nil,
               activeAIAttempt == nil || aiReply != nil else { return }
+        dispatchAI(request: request, automatic: automatic)
+    }
+
+    private func dispatchAI(request: SearchRequest, automatic: Bool) {
         historyEntryID = nil
         presentedActionID = nil
         failedToOpen = false
@@ -937,14 +993,66 @@ struct IslandLauncherView: View {
         } else {
             localRequest = nil
         }
-        if request.scope == .ai && localRequest == nil {
-            guard !chatSession.isStreaming else { return }
-            let prompt = request.query
-            clearAIAttempt()
-            query = ""
-            chatSession.send(prompt, history: history)
-            focusRequest += 1
-            return
+
+        if !automatic {
+            switch localRequest {
+            case nil:
+                guard !chatSession.isStreaming else { return }
+                let prompt = request.query
+                let enteringFromOtherScope = scope != .ai
+                clearAIAttempt()
+                if enteringFromOtherScope {
+                    chatSession.startNewChat()
+                    scope = .ai
+                }
+                query = ""
+                chatSession.send(prompt, history: history)
+                focusRequest += 1
+                return
+            case .read(.trackBackground):
+                guard !chatSession.isStreaming else { return }
+                let prompt = request.query
+                let enteringFromOtherScope = scope != .ai
+                clearAIAttempt()
+                if enteringFromOtherScope {
+                    chatSession.startNewChat()
+                    scope = .ai
+                }
+                query = ""
+                chatSession.sendTrackBackground(
+                    prompt,
+                    workingText: Copy.playbackReading(language),
+                    emptyTrackText: Copy.noPlayingTrackNotice(language),
+                    permissionText: Copy.playbackPermission(language),
+                    unavailableText: Copy.playbackUnavailable(language),
+                    readNowPlaying: readNowPlaying,
+                    history: history
+                )
+                focusRequest += 1
+                return
+            case .read(.desktopDocument(let name)):
+                guard !chatSession.isStreaming else { return }
+                let prompt = request.query
+                let enteringFromOtherScope = scope != .ai
+                clearAIAttempt()
+                if enteringFromOtherScope {
+                    chatSession.startNewChat()
+                    scope = .ai
+                }
+                query = ""
+                chatSession.sendDesktopDocument(
+                    prompt,
+                    documentName: name,
+                    desktopURL: searchService.folderLocation(.desktop),
+                    workingText: Copy.aiWorking(language),
+                    failureMessage: { Copy.desktopDocumentFailure($0, language) },
+                    history: history
+                )
+                focusRequest += 1
+                return
+            case .read(.folder), .read(.nowPlaying), .open:
+                break
+            }
         }
         aiAttempt = AIAttempt(request: request, automatic: automatic, localRequest: localRequest)
     }
@@ -1035,7 +1143,11 @@ struct IslandLauncherView: View {
                 streamedText = partial
             }
             guard !Task.isCancelled, activeAIAttempt == attempt, case .composing = aiReply else { return }
-            if saveToHistory { history.append(question: attempt.request.query, answer: text) }
+            if saveToHistory {
+                automaticConversationID = history.append(question: attempt.request.query, answer: text)?.id
+            } else {
+                automaticConversationID = nil
+            }
             aiReply = .answer(text)
         } catch {
             guard !Task.isCancelled, activeAIAttempt == attempt, case .composing = aiReply else { return }
@@ -1137,8 +1249,7 @@ struct IslandLauncherView: View {
     }
 
     private func move(_ delta: Int) {
-        if scope == .ai, activeAIAttempt == nil, request.localRead == nil,
-           request.query.isEmpty, chatSession.isShowingHistory, !history.conversations.isEmpty {
+        if let _ = selectedHistoryIndex, !history.conversations.isEmpty {
             chatSession.moveHistorySelection(by: delta, count: history.conversations.count)
             return
         }
@@ -1175,8 +1286,7 @@ struct IslandLauncherView: View {
             }
             return
         }
-        if scope == .ai, activeAIAttempt == nil, request.localRead == nil,
-           request.query.isEmpty, chatSession.isShowingHistory,
+        if selectedHistoryIndex != nil,
            let conversation = chatSession.selectedHistoryConversation(in: history.conversations) {
             chatSession.selectConversation(conversation)
             focusRequest += 1
@@ -1300,9 +1410,6 @@ struct IslandLauncherView: View {
         if scope == .ai, activeAIAttempt == nil, chatSession.isStreaming {
             chatSession.stopStreaming()
             focusRequest += 1
-        } else if scope == .ai, activeAIAttempt == nil, chatSession.isShowingHistory, !chatSession.messages.isEmpty {
-            chatSession.isShowingHistory = false
-            focusRequest += 1
         } else if case .composing = aiReply {
             stopAnswer()
         } else if isLocalRequest, openTask == nil {
@@ -1349,7 +1456,7 @@ struct IslandLauncherView: View {
     private func showAIHistory() {
         historyEntryID = nil
         clearAIAttempt()
-        chatSession.isShowingHistory = true
+        chatSession.isSidebarVisible = true
         chatSession.historySelectedIndex = 0
         focusRequest += 1
     }
@@ -1357,7 +1464,7 @@ struct IslandLauncherView: View {
 
 // Use the native field editor so Chinese and Japanese input methods can handle
 // composition before arrow, Return and Escape commands reach the launcher.
-private struct LauncherTextField: NSViewRepresentable {
+struct LauncherTextField: NSViewRepresentable {
     @Binding var text: String
     let placeholder: String
     let focusRequest: Int
@@ -1587,6 +1694,15 @@ private enum Copy {
     static let folderNotDirectory = LocalizedText("这个位置不是可查看的文件夹。", "這個位置不是可查看的資料夾。", "That location is not a browsable folder.", "ここは閲覧できるフォルダではありません。")
     static let folderUnavailable = LocalizedText("暂时无法查看这个文件夹。", "暫時無法查看這個資料夾。", "Finch couldn’t list this folder right now.", "現在このフォルダを確認できません。")
     static let aiAnswer = LocalizedText("AI 回答", "AI 回答", "AI answer", "AI の回答")
+    static let aiContinueChat = LocalizedText("继续追问", "繼續追問", "Follow up", "続けて質問")
+    static let aiSend = LocalizedText("发送", "傳送", "Send", "送信")
+    static let aiNewChat = LocalizedText("新对话", "新對話", "New chat", "新規")
+    static let noPlayingTrackNotice = LocalizedText(
+        "当前没有正在播放的曲目，请先播放音乐后再试。",
+        "目前沒有正在播放的曲目，請先播放音樂後再試。",
+        "Nothing is currently playing. Start a track and try again.",
+        "現在再生中の曲はありません。再生してから再試行してください。"
+    )
     static let aiHistory = LocalizedText("历史", "歷史", "History", "履歴")
     static let aiBackToHistory = LocalizedText("返回历史", "返回歷史", "Back to history", "履歴に戻る")
     static let aiHistoryOnDevice = LocalizedText("问答历史保存在本机", "問答歷史保存在本機", "History is saved on this Mac", "履歴はこの Mac に保存されます")

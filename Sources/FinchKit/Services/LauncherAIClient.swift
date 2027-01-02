@@ -202,25 +202,38 @@ enum LauncherAIClient {
     static func streamChat(
         messages: [ChatMessage],
         configuration: Configuration,
+        localContext: LocalContext? = nil,
         onUpdate: @escaping StreamUpdate
     ) async throws -> String {
         let session = makeSession()
         defer { session.invalidateAndCancel() }
-        return try await streamChat(messages: messages, configuration: configuration, transport: { request in
-            let (bytes, response) = try await session.bytes(for: request)
-            guard let response = response as? HTTPURLResponse else { throw Error.invalidResponse }
-            return (bytes, response)
-        }, onUpdate: onUpdate)
+        return try await streamChat(
+            messages: messages,
+            configuration: configuration,
+            localContext: localContext,
+            transport: { request in
+                let (bytes, response) = try await session.bytes(for: request)
+                guard let response = response as? HTTPURLResponse else { throw Error.invalidResponse }
+                return (bytes, response)
+            },
+            onUpdate: onUpdate
+        )
     }
 
     static func streamChat<Bytes: AsyncSequence>(
         messages: [ChatMessage],
         configuration: Configuration,
+        localContext: LocalContext? = nil,
         transport: @Sendable (URLRequest) async throws -> (Bytes, HTTPURLResponse),
         onUpdate: @escaping StreamUpdate
     ) async throws -> String where Bytes.Element == UInt8 {
         try Task.checkCancellation()
-        let request = try makeChatRequest(messages: messages, configuration: configuration, stream: true)
+        let request = try makeChatRequest(
+            messages: messages,
+            configuration: configuration,
+            localContext: localContext,
+            stream: true
+        )
         return try await performStream(request, transport: transport, onUpdate: onUpdate)
     }
 
@@ -372,6 +385,7 @@ enum LauncherAIClient {
     private static func makeChatRequest(
         messages: [ChatMessage],
         configuration: Configuration,
+        localContext: LocalContext? = nil,
         stream: Bool = true
     ) throws -> URLRequest {
         guard let last = messages.last, last.role == .user else { throw Error.invalidQuestion }
@@ -407,6 +421,28 @@ enum LauncherAIClient {
             }
         }
 
+        let encoder = JSONEncoder()
+        let systemContent: String
+        if let localContext {
+            if let firstUserIndex = chatMessages.firstIndex(where: { $0.role == "user" }) {
+                let grounded = try encoder.encode(
+                    GroundedQuestion(question: chatMessages[firstUserIndex].content, localContext: localContext)
+                )
+                guard grounded.count <= 256 * 1_024 else { throw Error.invalidQuestion }
+                chatMessages[firstUserIndex] = .init(
+                    role: "user",
+                    content: String(decoding: grounded, as: UTF8.self)
+                )
+            }
+            if case .desktopWorkspace = localContext {
+                systemContent = desktopInstructions
+            } else {
+                systemContent = contextualInstructions
+            }
+        } else {
+            systemContent = instructions
+        }
+
         var request = URLRequest(
             url: configuration.endpoint.completionURL,
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -416,9 +452,9 @@ enum LauncherAIClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(stream ? "text/event-stream, application/json" : "application/json", forHTTPHeaderField: "Accept")
         try authorize(&request, endpoint: configuration.endpoint, apiKey: configuration.apiKey)
-        request.httpBody = try JSONEncoder().encode(CompletionRequest(
+        request.httpBody = try encoder.encode(CompletionRequest(
             model: model,
-            messages: [.init(role: "system", content: instructions)] + chatMessages,
+            messages: [.init(role: "system", content: systemContent)] + chatMessages,
             stream: stream ? true : nil
         ))
         return request

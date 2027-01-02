@@ -104,7 +104,9 @@ struct AgentLiveActivityView: View {
         }
         return ZStack {
             Circle().fill(expression.tint.opacity(0.13))
-            AgentDDAvatar(expression: expression, size: 27)
+            Image(systemName: session.isWorking ? "bolt.horizontal.circle.fill" : "terminal")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(expression.tint)
         }
         .frame(width: 34, height: 34)
         .accessibilityElement(children: .ignore)

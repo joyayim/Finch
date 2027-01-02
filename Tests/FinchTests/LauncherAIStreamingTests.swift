@@ -185,6 +185,41 @@ struct LauncherAIStreamingTests {
         )
     }
 
+    @Test("streamChat grounds only the first user message when localContext is supplied")
+    func streamChatWithLocalContext() async throws {
+        let configuration = try Self.configuration()
+        let messages: [LauncherAIClient.ChatMessage] = [
+            .init(role: .user, content: "What is this song about?"),
+            .init(role: .assistant, content: "It is Shine by Doja Cat."),
+            .init(role: .user, content: "Tell me more about the album."),
+        ]
+        var updates: [String] = []
+        let result = try await LauncherAIClient.streamChat(
+            messages: messages,
+            configuration: configuration,
+            localContext: .currentTrack(title: "Shine", artist: "Doja Cat", album: "Hot Pink", player: "Music"),
+            transport: { request in
+                let body = try #require(request.httpBody)
+                let input = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                let encodedMessages = try #require(input["messages"] as? [[String: String]])
+                #expect(encodedMessages.map { $0["role"] } == ["system", "user", "assistant", "user"])
+                #expect(encodedMessages[0]["content"]?.contains("localContext") == true)
+                #expect(encodedMessages[1]["content"]?.contains("Doja Cat") == true)
+                #expect(encodedMessages[1]["content"]?.contains("What is this song about?") == true)
+                #expect(encodedMessages[2]["content"] == "It is Shine by Doja Cat.")
+                #expect(encodedMessages[3]["content"] == "Tell me more about the album.")
+                let stream = Self.bytes(
+                    "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hot Pink came out in 2019.\"},\"finish_reason\":\"stop\"}]}\n\n"
+                        + "data: [DONE]\n\n"
+                )
+                return (stream, try Self.response(request, mime: "text/event-stream"))
+            },
+            onUpdate: { updates.append($0) }
+        )
+        #expect(result == "Hot Pink came out in 2019.")
+        #expect(updates == ["Hot Pink came out in 2019."])
+    }
+
     private nonisolated static func configuration() throws -> LauncherAIClient.Configuration {
         .init(endpoint: try .init("http://127.0.0.1:7000/v1"), model: "test-model", apiKey: nil)
     }
