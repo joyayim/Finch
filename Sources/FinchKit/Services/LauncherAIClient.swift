@@ -7,6 +7,23 @@ enum LauncherAIClient {
 
     static let defaultBaseURL = AgentJudgeClient.defaultBaseURL
     static let maximumQuestionBytes = 16 * 1_024
+    static let maximumChatMessages = 20
+    static let maximumChatContextBytes = 64 * 1_024
+
+    struct ChatMessage: Codable, Equatable, Sendable {
+        enum Role: String, Codable, Equatable, Sendable {
+            case user
+            case assistant
+        }
+
+        let role: Role
+        let content: String
+
+        init(role: Role, content: String) {
+            self.role = role
+            self.content = content
+        }
+    }
 
     struct Endpoint: Sendable, Equatable {
         private static let routeSuffixes = ["/chat/completions", "/models"]
@@ -179,6 +196,39 @@ enum LauncherAIClient {
     ) async throws -> String where Bytes.Element == UInt8 {
         try Task.checkCancellation()
         let request = try makeRequest(question, configuration: configuration, localContext: localContext, stream: true)
+        return try await performStream(request, transport: transport, onUpdate: onUpdate)
+    }
+
+    static func streamChat(
+        messages: [ChatMessage],
+        configuration: Configuration,
+        onUpdate: @escaping StreamUpdate
+    ) async throws -> String {
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+        return try await streamChat(messages: messages, configuration: configuration, transport: { request in
+            let (bytes, response) = try await session.bytes(for: request)
+            guard let response = response as? HTTPURLResponse else { throw Error.invalidResponse }
+            return (bytes, response)
+        }, onUpdate: onUpdate)
+    }
+
+    static func streamChat<Bytes: AsyncSequence>(
+        messages: [ChatMessage],
+        configuration: Configuration,
+        transport: @Sendable (URLRequest) async throws -> (Bytes, HTTPURLResponse),
+        onUpdate: @escaping StreamUpdate
+    ) async throws -> String where Bytes.Element == UInt8 {
+        try Task.checkCancellation()
+        let request = try makeChatRequest(messages: messages, configuration: configuration, stream: true)
+        return try await performStream(request, transport: transport, onUpdate: onUpdate)
+    }
+
+    private static func performStream<Bytes: AsyncSequence>(
+        _ request: URLRequest,
+        transport: @Sendable (URLRequest) async throws -> (Bytes, HTTPURLResponse),
+        onUpdate: @escaping StreamUpdate
+    ) async throws -> String where Bytes.Element == UInt8 {
         do {
             let (bytes, response) = try await transport(request)
             try Task.checkCancellation()
@@ -314,6 +364,61 @@ enum LauncherAIClient {
                 .init(role: "system", content: systemContent),
                 .init(role: "user", content: userContent),
             ],
+            stream: stream ? true : nil
+        ))
+        return request
+    }
+
+    private static func makeChatRequest(
+        messages: [ChatMessage],
+        configuration: Configuration,
+        stream: Bool = true
+    ) throws -> URLRequest {
+        guard let last = messages.last, last.role == .user else { throw Error.invalidQuestion }
+        let latestContent = last.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !latestContent.isEmpty, latestContent.utf8.count <= maximumQuestionBytes else {
+            throw Error.invalidQuestion
+        }
+        let model = configuration.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isValidModel(model) else { throw Error.invalidModel }
+
+        var selectedReversed: [CompletionRequest.Message] = [
+            .init(role: ChatMessage.Role.user.rawValue, content: latestContent),
+        ]
+        var totalBytes = latestContent.utf8.count
+        var didTrim = false
+
+        for message in messages.dropLast().reversed() {
+            let trimmed = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            if selectedReversed.count >= maximumChatMessages
+                || totalBytes + trimmed.utf8.count > maximumChatContextBytes {
+                didTrim = true
+                break
+            }
+            selectedReversed.append(.init(role: message.role.rawValue, content: trimmed))
+            totalBytes += trimmed.utf8.count
+        }
+
+        var chatMessages = Array(selectedReversed.reversed())
+        if didTrim {
+            while chatMessages.count > 1, chatMessages.first?.role == "assistant" {
+                chatMessages.removeFirst()
+            }
+        }
+
+        var request = URLRequest(
+            url: configuration.endpoint.completionURL,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 30
+        )
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(stream ? "text/event-stream, application/json" : "application/json", forHTTPHeaderField: "Accept")
+        try authorize(&request, endpoint: configuration.endpoint, apiKey: configuration.apiKey)
+        request.httpBody = try JSONEncoder().encode(CompletionRequest(
+            model: model,
+            messages: [.init(role: "system", content: instructions)] + chatMessages,
             stream: stream ? true : nil
         ))
         return request

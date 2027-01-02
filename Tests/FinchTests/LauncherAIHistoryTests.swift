@@ -65,4 +65,81 @@ struct LauncherAIHistoryTests {
         #expect(history.entries == [entry])
         #expect(history.hasStorageError)
     }
+
+    @Test("Multi-turn conversations support creation, appending, updating, deleting, and reload")
+    func managesMultiTurnConversations() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("history.json")
+        let history = LauncherAIHistory(fileURL: file)
+
+        let first = history.createConversation(messages: [
+            .init(role: .user, content: "First line\nSecond line"),
+            .init(role: .assistant, content: "Initial reply"),
+        ])
+        #expect(first.title == "First line")
+
+        let second = history.createConversation(messages: [
+            .init(role: .user, content: "Another topic"),
+        ])
+        #expect(history.conversations.map(\.id) == [second.id, first.id])
+
+        #expect(history.appendMessage(.init(role: .user, content: "   "), to: first.id) == nil)
+        let extended = try #require(history.appendMessage(.init(role: .user, content: "Follow up"), to: first.id))
+        #expect(extended.messages.count == 3)
+        #expect(history.conversations.first?.id == first.id)
+
+        let retried = try #require(history.updateMessages([
+            .init(role: .user, content: "First line\nSecond line"),
+            .init(role: .assistant, content: "Initial reply"),
+            .init(role: .user, content: "Follow up"),
+            .init(role: .assistant, content: "Retried reply"),
+        ], for: first.id))
+        #expect(retried.messages.last == .init(role: .assistant, content: "Retried reply"))
+
+        let reopened = LauncherAIHistory(fileURL: file)
+        #expect(reopened.conversations.map(\.id) == [first.id, second.id])
+        #expect(reopened.conversations.first?.messages == retried.messages)
+        #expect(!reopened.hasStorageError)
+
+        reopened.deleteConversation(id: first.id)
+        let afterDelete = LauncherAIHistory(fileURL: file)
+        #expect(afterDelete.conversations.map(\.id) == [second.id])
+    }
+
+    @Test("Legacy single-turn history migrates automatically to conversations")
+    func migratesLegacyEntries() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("history.json")
+
+        let legacyDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let legacyEntry = LauncherAIHistory.Entry(
+            id: UUID(),
+            question: "Legacy question",
+            answer: "Legacy answer",
+            date: legacyDate
+        )
+        let legacyData = try JSONEncoder().encode([legacyEntry])
+        try legacyData.write(to: file)
+
+        let history = LauncherAIHistory(fileURL: file)
+        #expect(!history.hasStorageError)
+        #expect(history.conversations.count == 1)
+        let migrated = try #require(history.conversations.first)
+        #expect(migrated.id == legacyEntry.id)
+        #expect(migrated.title == "Legacy question")
+        #expect(migrated.messages == [
+            .init(role: .user, content: "Legacy question"),
+            .init(role: .assistant, content: "Legacy answer"),
+        ])
+        #expect(migrated.updatedAt == legacyDate)
+
+        history.appendMessage(.init(role: .user, content: "Continue here"), to: migrated.id)
+        let reloaded = LauncherAIHistory(fileURL: file)
+        #expect(reloaded.conversations.first?.messages.count == 3)
+        #expect(reloaded.conversations.first?.messages.last == .init(role: .user, content: "Continue here"))
+        #expect(!reloaded.hasStorageError)
+    }
 }

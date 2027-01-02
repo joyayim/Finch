@@ -186,6 +186,22 @@ struct LauncherAIClientTests {
             }
         }
     }
+
+    @Test("ChatMessage preserves role and content through Codable round-trip")
+    func encodesChatMessage() throws {
+        let original = [
+            LauncherAIClient.ChatMessage(role: .user, content: "First question"),
+            LauncherAIClient.ChatMessage(role: .assistant, content: "First answer"),
+        ]
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode([LauncherAIClient.ChatMessage].self, from: data)
+        #expect(decoded == original)
+        let objects = try #require(JSONSerialization.jsonObject(with: data) as? [[String: String]])
+        #expect(objects == [
+            ["role": "user", "content": "First question"],
+            ["role": "assistant", "content": "First answer"],
+        ])
+    }
 }
 
 private func reply(for request: URLRequest, status: Int = 200, body: String) throws -> (Data, HTTPURLResponse) {

@@ -77,6 +77,114 @@ struct LauncherAIStreamingTests {
         }
     }
 
+    @Test("Multi-turn streamChat sends conversation history in order and streams updates")
+    func streamChatEncodesHistoryAndStreams() async throws {
+        let configuration = try Self.configuration()
+        let (bytes, continuation) = AsyncStream.makeStream(of: UInt8.self)
+        Self.push("data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Follow\"}}]}\n\n", to: continuation)
+        let fallback = Task {
+            try await Task.sleep(for: .seconds(2))
+            continuation.finish()
+        }
+        defer { fallback.cancel() }
+
+        let history: [LauncherAIClient.ChatMessage] = [
+            .init(role: .user, content: " Hello "),
+            .init(role: .assistant, content: "Hi!"),
+            .init(role: .user, content: "Explain Swift."),
+        ]
+        var updates: [String] = []
+        let result = try await LauncherAIClient.streamChat(
+            messages: history,
+            configuration: configuration,
+            transport: { request in
+                let body = try #require(request.httpBody)
+                let input = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                #expect(input["stream"] as? Bool == true)
+                let messages = try #require(input["messages"] as? [[String: String]])
+                #expect(messages.map { $0["role"] } == ["system", "user", "assistant", "user"])
+                #expect(messages.dropFirst().map { $0["content"] } == ["Hello", "Hi!", "Explain Swift."])
+                return (bytes, try Self.response(request, mime: "text/event-stream"))
+            },
+            onUpdate: { text in
+                updates.append(text)
+                if updates.count == 1 {
+                    Self.push("data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\" up\"},\"finish_reason\":\"stop\"}]}\n\n", to: continuation)
+                    Self.push("data: [DONE]\n\n", to: continuation)
+                    continuation.finish()
+                }
+            }
+        )
+        #expect(result == "Follow up")
+        #expect(updates == ["Follow", "Follow up"])
+    }
+
+    @Test("streamChat validates the trailing user message and trims old turns within budgets")
+    func streamChatValidatesAndTrims() async throws {
+        let configuration = try Self.configuration()
+        for invalid: [LauncherAIClient.ChatMessage] in [
+            [],
+            [.init(role: .user, content: "Hi"), .init(role: .assistant, content: "Reply")],
+            [.init(role: .user, content: "  \n ")],
+        ] {
+            await #expect(throws: LauncherAIClient.Error.invalidQuestion) {
+                try await LauncherAIClient.streamChat(messages: invalid, configuration: configuration, transport: {
+                    _ -> (AsyncStream<UInt8>, HTTPURLResponse) in
+                    Issue.record("Invalid chat messages reached transport")
+                    throw CancellationError()
+                }, onUpdate: { _ in })
+            }
+        }
+
+        // Byte-budget trimming drops oldest turns and any orphaned leading assistant message.
+        let largeContent = String(repeating: "a", count: 35_000)
+        let byteLimitedMessages: [LauncherAIClient.ChatMessage] = [
+            .init(role: .user, content: "oldest"),
+            .init(role: .assistant, content: largeContent),
+            .init(role: .user, content: "middle"),
+            .init(role: .assistant, content: largeContent),
+            .init(role: .user, content: "latest"),
+        ]
+        _ = try await LauncherAIClient.streamChat(
+            messages: byteLimitedMessages,
+            configuration: configuration,
+            transport: { request in
+                let body = try #require(request.httpBody)
+                let input = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                let messages = try #require(input["messages"] as? [[String: String]])
+                let nonSystem = Array(messages.dropFirst())
+                #expect(nonSystem.first?["role"] == "user")
+                #expect(nonSystem.last == ["role": "user", "content": "latest"])
+                #expect(nonSystem.count < byteLimitedMessages.count)
+                return (Self.bytes(#"{"choices":[{"message":{"content":"ok"}}]}"#), try Self.response(request, mime: "application/json"))
+            },
+            onUpdate: { _ in }
+        )
+
+        // Message-count trimming caps history at maximumChatMessages and starts with user.
+        let manyMessages = (0..<30).map { index in
+            LauncherAIClient.ChatMessage(
+                role: index.isMultiple(of: 2) ? .user : .assistant,
+                content: "msg-\(index)"
+            )
+        } + [.init(role: .user, content: "final")]
+        _ = try await LauncherAIClient.streamChat(
+            messages: manyMessages,
+            configuration: configuration,
+            transport: { request in
+                let body = try #require(request.httpBody)
+                let input = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                let messages = try #require(input["messages"] as? [[String: String]])
+                let nonSystem = Array(messages.dropFirst())
+                #expect(nonSystem.count <= LauncherAIClient.maximumChatMessages)
+                #expect(nonSystem.first?["role"] == "user")
+                #expect(nonSystem.last == ["role": "user", "content": "final"])
+                return (Self.bytes(#"{"choices":[{"message":{"content":"ok"}}]}"#), try Self.response(request, mime: "application/json"))
+            },
+            onUpdate: { _ in }
+        )
+    }
+
     private nonisolated static func configuration() throws -> LauncherAIClient.Configuration {
         .init(endpoint: try .init("http://127.0.0.1:7000/v1"), model: "test-model", apiKey: nil)
     }
