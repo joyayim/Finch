@@ -111,6 +111,9 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
         if lower == "recent" {
             return LocalizedText("近期活动", "近期活動", "Recent activity", "最近のアクティビティ")(lang)
         }
+        if lower == "handed_off" {
+            return LocalizedText("已唤起", "已喚起", "Handed off", "起動済み")(lang)
+        }
         switch runPhase {
         case .failed:
             if ["cancel", "abort", "interrupt", "stopp"].contains(where: { lower.hasPrefix($0) }) {
@@ -242,6 +245,8 @@ public final class AIAgentBridgeService {
     public var resolvedApprovals: [AgentApprovalRequest] = []
     public var usageProviders: [AIUsageProvider] = []
     public var demoModeEnabled: Bool = false
+    public var dispatchedRuns: [DispatchedAgentRun] = []
+    public var toolDispatcher: CodingToolDispatcherService = .shared
 
     public var onApprovalRequested: ((AgentApprovalRequest) -> Void)?
     public var onApprovalResolved: ((UUID, Bool) -> Void)?
@@ -258,6 +263,8 @@ public final class AIAgentBridgeService {
     @ObservationIgnored private var processScanRequest: UInt = 0
     @ObservationIgnored private var detectedRuns: [String: DetectedRun] = [:]
     @ObservationIgnored private var instrumentedSessions: Set<SessionKey> = []
+    @ObservationIgnored private var dispatchedSessionsByID: [String: AgentSession] = [:]
+    @ObservationIgnored private var absorbedHookKeys: Set<SessionKey> = []
 
     public init(
         port: UInt16 = 27182,
@@ -300,6 +307,43 @@ public final class AIAgentBridgeService {
     public func setDemoMode(_ enabled: Bool) {
         demoModeEnabled = enabled
         recomputeActiveSessions()
+    }
+
+    public func dispatchedRun(for session: AgentSession) -> DispatchedAgentRun? {
+        if session.id.hasPrefix("dispatch-") {
+            let runID = String(session.id.dropFirst("dispatch-".count))
+            if let match = dispatchedRuns.first(where: { $0.id == runID }) {
+                return match
+            }
+        }
+        return dispatchedRuns.first(where: { $0.id == session.session })
+    }
+
+    public func upsertDispatchedRun(_ run: DispatchedAgentRun) {
+        if let idx = dispatchedRuns.firstIndex(where: { $0.id == run.id }) {
+            dispatchedRuns[idx] = run
+        } else {
+            dispatchedRuns.insert(run, at: 0)
+        }
+        dispatchedSessionsByID[run.id] = AgentSession(
+            id: "dispatch-\(run.id)",
+            agent: run.tool.name,
+            session: run.id,
+            status: run.status,
+            detail: run.currentStep,
+            tokensUsed: 0,
+            updatedAt: .now,
+            task: run.task,
+            currentStep: run.currentStep,
+            project: run.workingDirectory.lastPathComponent,
+            source: .localSession
+        )
+        recomputeActiveSessions()
+    }
+
+    public func cancelDispatchedRun(id: String) {
+        let normalizedID = id.hasPrefix("dispatch-") ? String(id.dropFirst("dispatch-".count)) : id
+        toolDispatcher.cancel(runID: normalizedID, bridge: self)
     }
 
     public func startServer(port overridePort: UInt16? = nil, scanLocalProcesses: Bool = true) {
@@ -546,6 +590,11 @@ public final class AIAgentBridgeService {
     private nonisolated static func newerActivityFirst(_ lhs: AgentSession, _ rhs: AgentSession) -> Bool {
         if lhs.isWorking != rhs.isWorking { return lhs.isWorking }
         if (lhs.source == .process) != (rhs.source == .process) { return lhs.source != .process }
+        let lhsDispatched = lhs.id.hasPrefix("dispatch-")
+        let rhsDispatched = rhs.id.hasPrefix("dispatch-")
+        if lhsDispatched != rhsDispatched, abs(lhs.updatedAt.timeIntervalSince(rhs.updatedAt)) < 0.001 {
+            return lhsDispatched
+        }
         if lhs.updatedAt != rhs.updatedAt { return lhs.updatedAt > rhs.updatedAt }
         return lhs.id < rhs.id
     }
@@ -554,6 +603,7 @@ public final class AIAgentBridgeService {
         hookSessions.removeAll { now.timeIntervalSince($0.updatedAt) > AgentActivityReader.recentWindow }
         var sessionsByKey: [SessionKey: AgentSession] = [:]
         for hook in hookSessions {
+            if absorbedHookKeys.contains(Self.sessionKey(hook.agent, hook.session)) { continue }
             var session = hook
             if session.isWorking, now.timeIntervalSince(session.updatedAt) > 90 { session.status = "recent" }
             let key = Self.sessionKey(session.agent, session.session)
@@ -573,6 +623,12 @@ public final class AIAgentBridgeService {
                 sessionsByKey[key] = session
             } else {
                 sessionsByKey[key] = detected
+            }
+        }
+        for run in dispatchedRuns {
+            if let session = dispatchedSessionsByID[run.id] {
+                let key = Self.sessionKey(session.agent, session.session)
+                sessionsByKey[key] = session
             }
         }
         var merged = sessionsByKey.values.sorted(by: Self.newerActivityFirst)
@@ -939,6 +995,41 @@ public final class AIAgentBridgeService {
             hookSessions[idx] = updated
         } else {
             hookSessions.insert(updated, at: 0)
+        }
+        let activeTakeoverStatuses: Set<String> = ["handed_off", "running", "thinking", "editing", "waiting"]
+        if let runIdx = dispatchedRuns.firstIndex(where: { run in
+            run.id == session ||
+            (Self.agentKey(run.tool.name) == Self.agentKey(agent) &&
+             activeTakeoverStatuses.contains(run.status.lowercased()))
+        }) {
+            let matchedRunID = dispatchedRuns[runIdx].id
+            let stepLine = updated.currentStep ?? detail
+            dispatchedRuns[runIdx].status = liveStatus
+            dispatchedRuns[runIdx].currentStep = stepLine
+            dispatchedRuns[runIdx].appendLogLines(["[Hook] \(stepLine)"])
+            if [.completed, .failed].contains(AgentRunPhase(liveStatus)),
+               dispatchedRuns[runIdx].finishedAt == nil {
+                dispatchedRuns[runIdx].finishedAt = .now
+            }
+            let existing = dispatchedSessionsByID[matchedRunID]
+            dispatchedSessionsByID[matchedRunID] = AgentSession(
+                id: "dispatch-\(matchedRunID)",
+                agent: dispatchedRuns[runIdx].tool.name,
+                session: matchedRunID,
+                status: liveStatus,
+                detail: detail,
+                tokensUsed: max(existing?.tokensUsed ?? 0, tokens),
+                updatedAt: .now,
+                task: updated.task ?? dispatchedRuns[runIdx].task,
+                currentStep: stepLine,
+                project: updated.project ?? dispatchedRuns[runIdx].workingDirectory.lastPathComponent,
+                model: updated.model ?? existing?.model,
+                source: .localSession
+            )
+            let incomingKey = Self.sessionKey(agent, session)
+            if incomingKey != Self.sessionKey(dispatchedRuns[runIdx].tool.name, matchedRunID) {
+                absorbedHookKeys.insert(incomingKey)
+            }
         }
         recomputeActiveSessions()
         let traceInfo = captured.map { trace, observationID in

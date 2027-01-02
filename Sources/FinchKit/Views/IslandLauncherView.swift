@@ -13,6 +13,7 @@ struct IslandLauncherView: View {
     var onAgentProcessingChanged: (Bool) -> Void = { _ in }
     var onResponseLayoutChanged: (LauncherAIResponseLayout?) -> Void = { _ in }
     var history: LauncherAIHistory = .shared
+    var aiAgents: AIAgentBridgeService? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var streamedText = ""
@@ -408,7 +409,9 @@ struct IslandLauncherView: View {
                     chatSession.startNewChat()
                     focusRequest += 1
                 },
-                onRequestFocus: { focusRequest += 1 }
+                onRequestFocus: { focusRequest += 1 },
+                aiAgents: aiAgents,
+                onOpenAgents: { onCommand(.tab(.agents)) }
             )
         } else if let read = request.localRead {
             switch read {

@@ -135,7 +135,8 @@ public struct DynamicIslandRootView: View {
                     },
                     onResponseLayoutChanged: { layout in
                         if appState.isLauncherPresented { appState.launcherAIResponseLayout = layout }
-                    }
+                    },
+                    aiAgents: appState.aiAgents
                 )
                     .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
             } else {

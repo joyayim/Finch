@@ -389,11 +389,19 @@ struct IslandLauncherAIChatView: View {
     let onOpenAISettings: () -> Void
     let onNewChat: () -> Void
     let onRequestFocus: () -> Void
+    var aiAgents: AIAgentBridgeService? = nil
+    var onOpenAgents: () -> Void = {}
+    var externalDispatchUIState: CodingToolDispatchUIState? = nil
 
     @State private var copiedMessageKey: String?
     @State private var copyFeedbackTask: Task<Void, Never>?
     @State private var confirmingClear = false
     @State private var clearFailed = false
+    @State private var dispatchUIState = CodingToolDispatchUIState()
+
+    private var activeDispatchUIState: CodingToolDispatchUIState {
+        externalDispatchUIState ?? dispatchUIState
+    }
 
     private var activeTitle: String {
         if let id = session.activeConversationID,
@@ -432,6 +440,11 @@ struct IslandLauncherAIChatView: View {
         }
         .onDisappear {
             copyFeedbackTask?.cancel()
+        }
+        .task {
+            if aiAgents != nil, externalDispatchUIState == nil {
+                await dispatchUIState.refreshTools()
+            }
         }
     }
 
@@ -663,6 +676,29 @@ struct IslandLauncherAIChatView: View {
                 .padding(.vertical, 3)
                 .background(accent.opacity(0.10), in: Capsule())
             }
+            if let aiAgents {
+                CodingToolDispatchFeedbackBar(
+                    state: activeDispatchUIState,
+                    aiAgents: aiAgents,
+                    language: language,
+                    accent: accent,
+                    onOpenAgents: onOpenAgents
+                )
+                CodingToolPendingConfirmBar(
+                    state: activeDispatchUIState,
+                    aiAgents: aiAgents,
+                    language: language,
+                    accent: accent
+                )
+                CodingToolQuickDispatchStrip(
+                    query: $query,
+                    state: activeDispatchUIState,
+                    aiAgents: aiAgents,
+                    language: language,
+                    accent: accent,
+                    onDispatched: onRequestFocus
+                )
+            }
             composerBar
         }
     }
@@ -868,6 +904,14 @@ struct IslandLauncherAIChatView: View {
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.42))
                         copyButton(text: message.content, key: key)
+                        if aiAgents != nil {
+                            CodingToolSendMenuButton(
+                                taskText: message.content,
+                                state: activeDispatchUIState,
+                                language: language,
+                                accent: accent
+                            )
+                        }
                     }
                 }
             }
@@ -882,6 +926,14 @@ struct IslandLauncherAIChatView: View {
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.68))
                         Spacer(minLength: 4)
+                        if aiAgents != nil {
+                            CodingToolSendMenuButton(
+                                taskText: message.content,
+                                state: activeDispatchUIState,
+                                language: language,
+                                accent: accent
+                            )
+                        }
                         copyButton(text: message.content, key: key)
                         if showsRetry {
                             actionIconButton("arrow.clockwise", label: Copy.retry(language)) {

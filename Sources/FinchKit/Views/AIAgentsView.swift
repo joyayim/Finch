@@ -3,18 +3,60 @@ import SwiftUI
 
 public struct AIAgentsView: View {
     @Bindable public var appState: AppState
+    var focusedSessionID: String? = nil
+    @State private var selectedSessionID: String?
+    @State private var selectedSessionSnapshot: AgentSession?
 
     public init(appState: AppState) {
         self.appState = appState
+        self.focusedSessionID = nil
+    }
+
+    init(appState: AppState, focusedSessionID: String?) {
+        self.appState = appState
+        self.focusedSessionID = focusedSessionID
     }
 
     private var lang: ResolvedLanguage { appState.resolvedLanguage }
+
+    private var activeSelectedSession: AgentSession? {
+        guard let id = selectedSessionID else { return nil }
+        return appState.aiAgents.activeSessions.first(where: { $0.id == id }) ?? selectedSessionSnapshot
+    }
 
     public var body: some View {
         VStack(spacing: 8) {
             if let pending = appState.aiAgents.pendingApprovals.first {
                 pendingApprovalBanner(pending)
             }
+
+            if let detailSession = activeSelectedSession {
+                AgentRunDetailView(
+                    session: detailSession,
+                    bridge: appState.aiAgents,
+                    language: lang,
+                    onCopyHook: copyHookCommand,
+                    onBack: {
+                        selectedSessionID = nil
+                        selectedSessionSnapshot = nil
+                    }
+                )
+            } else {
+                listContent
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onChange(of: focusedSessionID, initial: true) { _, newID in
+            guard let newID else { return }
+            selectedSessionID = newID
+            selectedSessionSnapshot = appState.aiAgents.activeSessions.first(where: { $0.id == newID })
+        }
+    }
+
+    @ViewBuilder
+    private var listContent: some View {
 
             // Header bar with port badge + Advanced toggle
             HStack {
@@ -64,11 +106,8 @@ public struct AIAgentsView: View {
                 .buttonStyle(.plain)
             }
 
-            // Side-by-side Dual Coding Agent Cards (Real running processes & Hook sessions)
-            HStack(spacing: 10) {
-                ForEach(Array(appState.aiAgents.activeSessions.prefix(2))) { session in
-                    sessionCard(session)
-                }
+            // Coding Agent Cards (Real running processes, dispatched runs & Hook sessions)
+            Group {
                 if appState.aiAgents.activeSessions.isEmpty {
                     Text(L10n.agentsEmptyMessage(lang))
                         .font(.system(size: 11.5))
@@ -77,6 +116,23 @@ public struct AIAgentsView: View {
                         .padding(.horizontal, 16)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .islandCard(cornerRadius: 14, tintOpacity: 0.05)
+                } else if appState.aiAgents.activeSessions.count <= 2 {
+                    HStack(spacing: 10) {
+                        ForEach(appState.aiAgents.activeSessions) { session in
+                            sessionCard(session)
+                        }
+                    }
+                } else {
+                    GeometryReader { geo in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(appState.aiAgents.activeSessions) { session in
+                                    sessionCard(session)
+                                        .frame(width: max(210, (geo.size.width - 10) / 2.12), height: geo.size.height)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             .frame(maxHeight: .infinity)
@@ -143,10 +199,6 @@ public struct AIAgentsView: View {
                 }
                 .frame(height: 50)
             }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func copyHookCommand() {
@@ -169,66 +221,84 @@ public struct AIAgentsView: View {
     }
 
     private func sessionCard(_ session: AgentSession) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Circle()
-                    .fill(session.isWorking ? Color(hex: "#34D399") : Color(hex: "#94A3B8"))
-                    .frame(width: 7, height: 7)
-                Text(session.agent)
-                    .font(.system(size: 12.5, weight: .bold))
-                    .foregroundStyle(.white)
-                Spacer()
-                if let project = session.project {
-                    Label(project, systemImage: "folder")
+        let statusColor: Color = {
+            let lower = session.status.lowercased()
+            if lower == "handed_off" { return Color(hex: "#38BDF8") }
+            if lower == "failed" || lower == "error" { return Color(hex: "#FB7185") }
+            if lower == "cancelled" || lower == "canceled" { return Color(hex: "#FBBF24") }
+            return session.isWorking ? Color(hex: "#34D399") : Color(hex: "#94A3B8")
+        }()
+        return Button {
+            selectedSessionSnapshot = session
+            selectedSessionID = session.id
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(statusColor)
+                        .frame(width: 7, height: 7)
+                    Text(session.agent)
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    if let project = session.project {
+                        Label(project, systemImage: "folder")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.55))
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Text(session.statusLabel(in: lang))
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(statusColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(statusColor.opacity(0.14)))
+                    Text(LocalizedText("详情 ›", "詳情 ›", "Details ›", "詳細 ›")(lang))
                         .font(.system(size: 9.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .lineLimit(1)
+                        .foregroundStyle(.white.opacity(0.46))
                 }
-                Spacer()
-                Text(session.statusLabel(in: lang))
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(session.isWorking ? Color(hex: "#34D399") : Color(hex: "#94A3B8"))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill((session.isWorking ? Color(hex: "#34D399") : Color(hex: "#94A3B8")).opacity(0.14)))
-            }
 
-            Text(session.headline)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .lineLimit(2)
+                Text(session.headline)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
 
-            if let step = session.stepLine(in: lang) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Image(systemName: session.isWorking ? "arrow.triangle.2.circlepath" : "checkmark.circle")
-                        .font(.system(size: 9, weight: .semibold))
-                    Text(step)
-                        .lineLimit(2)
+                if let step = session.stepLine(in: lang) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: session.isWorking ? "arrow.triangle.2.circlepath" : "checkmark.circle")
+                            .font(.system(size: 9, weight: .semibold))
+                        Text(step)
+                            .lineLimit(2)
+                    }
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(session.isWorking ? Color(hex: "#34D399").opacity(0.9) : .white.opacity(0.5))
                 }
-                .font(.system(size: 10.5))
-                .foregroundStyle(session.isWorking ? Color(hex: "#34D399").opacity(0.9) : .white.opacity(0.5))
-            }
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
 
-            if appState.agentsAdvancedMode {
-                HStack {
-                    Text(session.processInfo ?? L10n.sessionLabel(session.session, lang: lang))
-                        .font(.system(size: 9.5, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .lineLimit(1)
-                    Spacer()
-                    if session.tokensUsed > 0 {
-                        Text("\(session.tokensUsed / 1000)k tok")
-                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Color(hex: "#38BDF8"))
+                if appState.agentsAdvancedMode {
+                    HStack {
+                        Text(session.processInfo ?? L10n.sessionLabel(session.session, lang: lang))
+                            .font(.system(size: 9.5, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .lineLimit(1)
+                        Spacer()
+                        if session.tokensUsed > 0 {
+                            Text("\(session.tokensUsed / 1000)k tok")
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .foregroundStyle(Color(hex: "#38BDF8"))
+                        }
                     }
                 }
             }
+            .padding(11)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .islandCard(cornerRadius: 15, tintOpacity: 0.065)
+            .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         }
-        .padding(11)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .islandCard(cornerRadius: 15, tintOpacity: 0.065)
+        .buttonStyle(.plain)
     }
 
     private func pendingApprovalBanner(_ req: AgentApprovalRequest) -> some View {
