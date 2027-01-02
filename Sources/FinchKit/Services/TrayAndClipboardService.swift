@@ -142,6 +142,7 @@ public final class TrayAndClipboardService {
     }
     public var clipboardSearch: String = ""
     public var selectedClipboardCategory: ClipboardCategory = .all
+    public var showPinnedClipboardOnly: Bool = false
     public var isConverting: Bool = false
     public var monitoringEnabled: Bool = true
     public var demoModeEnabled: Bool = false
@@ -178,6 +179,7 @@ public final class TrayAndClipboardService {
         self.selectedPocketID = defaultPocket.id
 
         loadState()
+        _ = ClipboardDirectPasteService.shared
     }
 
     public var currentPocketItems: [TrayItem] {
@@ -187,6 +189,9 @@ public final class TrayAndClipboardService {
     public var filteredClipboard: [ClipboardEntry] {
         clipboardHistory
             .filter { entry in
+                if showPinnedClipboardOnly && !entry.isPinned {
+                    return false
+                }
                 if selectedClipboardCategory != .all && entry.category != selectedClipboardCategory {
                     return false
                 }
@@ -216,6 +221,7 @@ public final class TrayAndClipboardService {
     }
 
     public func start() {
+        _ = ClipboardDirectPasteService.shared
         captureCurrentPasteboardIfNeeded()
         lastChangeCount = NSPasteboard.general.changeCount
         pollTimer?.invalidate()
@@ -301,9 +307,15 @@ public final class TrayAndClipboardService {
     }
 
     public func shareViaAirDrop(_ targetItems: [TrayItem]? = nil) {
-        let lang = L10n.currentLanguage
         let urls = (targetItems ?? currentPocketItems).map(\.url)
-        guard !urls.isEmpty else {
+        shareURLsViaAirDrop(urls)
+    }
+
+    public func shareURLsViaAirDrop(_ urls: [URL]) {
+        let lang = L10n.currentLanguage
+        let fileURLs = urls.filter(\.isFileURL)
+        let shareURLs = fileURLs.isEmpty ? urls : fileURLs
+        guard !shareURLs.isEmpty else {
             onToast?(IslandToast(
                 title: L10n.toastAirDropEmptyTitle(lang),
                 subtitle: L10n.toastAirDropEmptySub(lang),
@@ -313,11 +325,11 @@ public final class TrayAndClipboardService {
             ))
             return
         }
-        if let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: urls) {
-            service.perform(withItems: urls)
+        if let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: shareURLs) {
+            service.perform(withItems: shareURLs)
             onToast?(IslandToast(
                 title: L10n.toastAirDropOpening(lang),
-                subtitle: L10n.airDropCount(urls.count, lang: lang),
+                subtitle: L10n.airDropCount(shareURLs.count, lang: lang),
                 iconName: "paperplane.fill",
                 accentHex: "#38BDF8",
                 duration: 2.5
@@ -332,7 +344,55 @@ public final class TrayAndClipboardService {
             ))
             let pb = NSPasteboard.general
             pb.clearContents()
-            pb.writeObjects(urls as [NSURL])
+            pb.writeObjects(shareURLs as [NSURL])
+        }
+    }
+
+    public func convertDroppedFiles(_ urls: [URL], to target: ConvertibleTargetFormat) {
+        let fileURLs = urls.filter(\.isFileURL)
+        guard !fileURLs.isEmpty, !isConverting else { return }
+        isConverting = true
+        let pocketID = selectedPocketID
+
+        Task {
+            var convertedURLs: [URL] = []
+            var lastError: Error?
+            for url in fileURLs {
+                do {
+                    let outputURL = try await FileConverterService.convert(sourceURL: url, to: target)
+                    convertedURLs.append(outputURL)
+                } catch {
+                    lastError = error
+                }
+            }
+            self.isConverting = false
+            for outURL in convertedURLs.reversed() {
+                self.items.insert(TrayItem(pocketID: pocketID, url: outURL), at: 0)
+            }
+            let lang = L10n.currentLanguage
+            if !convertedURLs.isEmpty {
+                let subtitle = convertedURLs.count == 1
+                    ? convertedURLs[0].lastPathComponent
+                    : resolveNookText(
+                        LocalizedText("已转换 \(convertedURLs.count) 个文件", "已轉換 \(convertedURLs.count) 個檔案", "\(convertedURLs.count) files converted", "\(convertedURLs.count) 件変換済み"),
+                        in: lang
+                    )
+                self.onToast?(IslandToast(
+                    title: L10n.convertedToFormat(target.pillTitle, lang: lang),
+                    subtitle: subtitle,
+                    iconName: "arrow.triangle.2.circlepath.circle.fill",
+                    accentHex: "#34D399",
+                    duration: 2.8
+                ))
+            } else if let lastError {
+                self.onToast?(IslandToast(
+                    title: L10n.toastConvertFailed(lang),
+                    subtitle: lastError.localizedDescription,
+                    iconName: "xmark.octagon.fill",
+                    accentHex: "#FB7185",
+                    duration: 3.2
+                ))
+            }
         }
     }
 
@@ -367,11 +427,15 @@ public final class TrayAndClipboardService {
         }
     }
 
-    public func copyClipboardEntry(_ entry: ClipboardEntry) {
+    public func writeEntryToPasteboard(_ entry: ClipboardEntry) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(entry.content, forType: .string)
         lastChangeCount = pb.changeCount
+    }
+
+    public func copyClipboardEntry(_ entry: ClipboardEntry) {
+        writeEntryToPasteboard(entry)
         onToast?(IslandToast(
             title: L10n.toastClipboardCopied(L10n.currentLanguage),
             subtitle: String(entry.content.prefix(34)),
@@ -379,6 +443,53 @@ public final class TrayAndClipboardService {
             accentHex: "#34D399",
             duration: 1.8
         ))
+    }
+
+    public func directPasteClipboardEntry(
+        _ entry: ClipboardEntry,
+        lang: ResolvedLanguage,
+        preparePanelForFocusReturn: @escaping () -> Void
+    ) {
+        writeEntryToPasteboard(entry)
+        Task { @MainActor in
+            let outcome = await ClipboardDirectPasteService.shared.pasteIntoPreviousApp(
+                preparePanelForFocusReturn: preparePanelForFocusReturn
+            )
+            switch outcome {
+            case .pasted(let appName):
+                self.onToast?(IslandToast(
+                    title: resolveNookText(LocalizedText("已粘贴", "已貼上", "Pasted", "ペースト完了"), in: lang),
+                    subtitle: appName ?? String(entry.content.prefix(34)),
+                    iconName: "doc.on.clipboard.fill",
+                    accentHex: "#34D399",
+                    duration: 1.6
+                ))
+            case .copiedNeedsAccessibility:
+                self.onToast?(IslandToast(
+                    title: L10n.toastClipboardCopied(lang),
+                    subtitle: resolveNookText(
+                        LocalizedText(
+                            "开启辅助功能可直接粘贴 ⌘V",
+                            "開啟輔助使用可直接貼上 ⌘V",
+                            "Enable Accessibility for direct ⌘V paste",
+                            "アクセシビリティ許可で直接 ⌘V ペースト"
+                        ),
+                        in: lang
+                    ),
+                    iconName: "hand.raised.circle.fill",
+                    accentHex: "#F59E0B",
+                    duration: 2.8
+                ))
+            case .copiedNoTargetApp:
+                self.onToast?(IslandToast(
+                    title: L10n.toastClipboardCopied(lang),
+                    subtitle: String(entry.content.prefix(34)),
+                    iconName: "checkmark.circle.fill",
+                    accentHex: "#34D399",
+                    duration: 1.8
+                ))
+            }
+        }
     }
 
     public func togglePin(_ entry: ClipboardEntry) {

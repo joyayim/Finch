@@ -165,6 +165,13 @@ enum LauncherCommand: Hashable, Sendable {
     }
 }
 
+enum LauncherRaycastAction: Hashable, Sendable {
+    case copyCalculatorAnswer(String)
+    case windowManagement(WindowManagementAction)
+    case expandSnippet(RaycastSnippet)
+    case openQuicklink(URL)
+}
+
 struct LauncherSearchResult: Identifiable, Hashable, Sendable {
     enum Kind: String, Sendable {
         case application
@@ -182,6 +189,7 @@ struct LauncherSearchResult: Identifiable, Hashable, Sendable {
     let subtitle: String
     let kind: Kind
     let destination: Destination
+    let raycastAction: LauncherRaycastAction?
     let iconName: String
     let keywords: [String]
     let fileSize: Int64?
@@ -196,6 +204,7 @@ struct LauncherSearchResult: Identifiable, Hashable, Sendable {
     }
 
     var url: URL? {
+        if raycastAction != nil { return nil }
         guard case .url(let url) = destination else { return nil }
         return url
     }
@@ -208,6 +217,7 @@ struct LauncherSearchResult: Identifiable, Hashable, Sendable {
         subtitle = (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
         self.kind = kind
         destination = .url(url)
+        raycastAction = nil
         iconName = switch kind {
         case .application: "app"
         case .folder: "folder"
@@ -225,11 +235,33 @@ struct LauncherSearchResult: Identifiable, Hashable, Sendable {
         self.subtitle = subtitle
         kind = .command
         destination = .command(command)
+        raycastAction = nil
         self.iconName = iconName
         self.keywords = keywords
         fileSize = nil
         modifiedAt = nil
         contentType = nil
+    }
+
+    init(
+        raycastID: String,
+        title: String,
+        subtitle: String,
+        iconName: String,
+        keywords: [String] = [],
+        raycastAction: LauncherRaycastAction
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.kind = .command
+        let encoded = raycastID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? raycastID
+        self.destination = .url(URL(string: "finch-raycast://\(encoded)")!)
+        self.raycastAction = raycastAction
+        self.iconName = iconName
+        self.keywords = keywords
+        self.fileSize = nil
+        self.modifiedAt = nil
+        self.contentType = nil
     }
 }
 
@@ -238,13 +270,173 @@ final class LauncherSearchService {
     private let applicationIndex = LauncherApplicationIndex()
     private let commands: [LauncherSearchResult]
     private let homeFolder: URL
+    let shortcutsService: SnippetsAndQuicklinksService
     private var recentResults: [LauncherSearchResult] = []
     private static let suggestionLimit = 8
     private nonisolated static let resultLimit = 24
 
-    init(commands: [LauncherSearchResult] = [], homeFolder: URL = FileManager.default.homeDirectoryForCurrentUser) {
+    init(
+        commands: [LauncherSearchResult] = [],
+        homeFolder: URL = FileManager.default.homeDirectoryForCurrentUser,
+        shortcutsService: SnippetsAndQuicklinksService = .shared
+    ) {
         self.commands = commands
         self.homeFolder = homeFolder
+        self.shortcutsService = shortcutsService
+    }
+
+    func instantPriorityResults(for rawQuery: String, scope: LauncherSearchScope = .all) -> [LauncherSearchResult] {
+        guard scope == .all else { return [] }
+        let trimmed = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        let lang = L10n.currentLanguage
+        var priority: [LauncherSearchResult] = []
+
+        if let eval = LauncherCalculatorService.evaluate(trimmed) {
+            let isConversion: Bool
+            switch eval.kind {
+            case .math: isConversion = false
+            case .unitConversion: isConversion = true
+            }
+            let copyHint = resolveNookText(
+                LocalizedText("回车复制答案", "按 Enter 複製答案", "Return to copy", "Enter でコピー"),
+                in: lang
+            )
+            priority.append(
+                LauncherSearchResult(
+                    raycastID: "calc/\(eval.formattedResult)",
+                    title: "= \(eval.formattedResult)",
+                    subtitle: "\(eval.expression) · \(copyHint)",
+                    iconName: isConversion ? "arrow.left.arrow.right" : "function",
+                    raycastAction: .copyCalculatorAnswer(eval.formattedResult)
+                )
+            )
+        }
+
+        for match in shortcutsService.matchParameterizedQuicklink(trimmed) {
+            let title = match.argument.isEmpty ? match.quicklink.name : "\(match.quicklink.name): \(match.argument)"
+            priority.append(
+                LauncherSearchResult(
+                    raycastID: "quicklink/\(match.quicklink.id.uuidString)",
+                    title: title,
+                    subtitle: match.url.absoluteString,
+                    iconName: "globe",
+                    keywords: [match.quicklink.triggerKeyword, match.quicklink.name],
+                    raycastAction: .openQuicklink(match.url)
+                )
+            )
+        }
+
+        if let matchedSnippets = shortcutsService.matchSnippetPrefixQuery(trimmed) {
+            for snippet in matchedSnippets {
+                let preview = snippet.content.replacingOccurrences(of: "\n", with: " ")
+                let subtitle = snippet.keyword.isEmpty ? preview : "\(snippet.keyword) · \(preview)"
+                priority.append(
+                    LauncherSearchResult(
+                        raycastID: "snippet/\(snippet.id.uuidString)",
+                        title: snippet.name,
+                        subtitle: subtitle,
+                        iconName: "text.quote",
+                        keywords: [snippet.name, snippet.keyword],
+                        raycastAction: .expandSnippet(snippet)
+                    )
+                )
+            }
+        } else if let exactSnippet = shortcutsService.matchExactKeywordSnippet(trimmed) {
+            let preview = exactSnippet.content.replacingOccurrences(of: "\n", with: " ")
+            priority.append(
+                LauncherSearchResult(
+                    raycastID: "snippet/\(exactSnippet.id.uuidString)",
+                    title: exactSnippet.name,
+                    subtitle: "\(exactSnippet.keyword) · \(preview)",
+                    iconName: "text.quote",
+                    keywords: [exactSnippet.name, exactSnippet.keyword],
+                    raycastAction: .expandSnippet(exactSnippet)
+                )
+            )
+        }
+
+        return priority
+    }
+
+    private func raycastSearchableCandidates() -> [LauncherSearchResult] {
+        let lang = L10n.currentLanguage
+        var items: [LauncherSearchResult] = WindowManagementAction.allCases.map { action in
+            LauncherSearchResult(
+                raycastID: "window/\(action.rawValue)",
+                title: action.localizedTitle(in: lang),
+                subtitle: action.localizedSubtitle(in: lang),
+                iconName: action.iconName,
+                keywords: action.searchKeywords,
+                raycastAction: .windowManagement(action)
+            )
+        }
+
+        for snippet in shortcutsService.snippets {
+            let preview = snippet.content.replacingOccurrences(of: "\n", with: " ")
+            let subtitle = snippet.keyword.isEmpty ? preview : "\(snippet.keyword) · \(preview)"
+            items.append(
+                LauncherSearchResult(
+                    raycastID: "snippet/\(snippet.id.uuidString)",
+                    title: snippet.name,
+                    subtitle: subtitle,
+                    iconName: "text.quote",
+                    keywords: [snippet.keyword, "snippet", "snip"],
+                    raycastAction: .expandSnippet(snippet)
+                )
+            )
+        }
+
+        for quicklink in shortcutsService.quicklinks {
+            if !quicklink.isParameterized, let url = SnippetsAndQuicklinksService.expandQuicklinkURL(template: quicklink.urlTemplate) {
+                items.append(
+                    LauncherSearchResult(
+                        raycastID: "quicklink/\(quicklink.id.uuidString)",
+                        title: quicklink.name,
+                        subtitle: url.absoluteString,
+                        iconName: "globe",
+                        keywords: [quicklink.triggerKeyword, "quicklink", "link"],
+                        raycastAction: .openQuicklink(url)
+                    )
+                )
+            }
+        }
+
+        return items
+    }
+
+    @discardableResult
+    func executeRaycastAction(_ action: LauncherRaycastAction, onClose: @escaping () -> Void) -> Bool {
+        switch action {
+        case .copyCalculatorAnswer(let answer):
+            LauncherCalculatorService.copyToClipboard(answer)
+            onClose()
+            return true
+        case .windowManagement(let windowAction):
+            if !WindowManagementService.isAccessibilityTrusted {
+                WindowManagementService.promptForAccessibilityPermission()
+                onClose()
+                return true
+            }
+            onClose()
+            _ = WindowManagementService.perform(windowAction)
+            return true
+        case .expandSnippet(let snippet):
+            let clipboard = NSPasteboard.general.string(forType: .string)
+            let expanded = SnippetsAndQuicklinksService.expandSnippet(snippet.content, clipboardText: clipboard)
+            LauncherCalculatorService.copyToClipboard(expanded)
+            onClose()
+            if ClipboardDirectPasteService.shared.isAccessibilityTrusted {
+                Task { @MainActor in
+                    _ = await ClipboardDirectPasteService.shared.pasteIntoPreviousApp(preparePanelForFocusReturn: {})
+                }
+            }
+            return true
+        case .openQuicklink(let url):
+            let opened = NSWorkspace.shared.open(url)
+            if opened { onClose() }
+            return opened
+        }
     }
 
     func searchCommands(_ query: String) -> [LauncherSearchResult] {
@@ -292,14 +484,23 @@ final class LauncherSearchService {
             return []
         }
 
+        let priorityResults = scope == .all ? instantPriorityResults(for: effectiveQuery, scope: scope) : []
+        if scope == .all, shortcutsService.matchSnippetPrefixQuery(effectiveQuery) != nil {
+            return priorityResults
+        }
+
         async let applications = applicationResults(in: scope)
         async let files = fileResults(for: effectiveQuery, in: scope)
-        var candidates = await applications + files + (scope == .all ? commands : [])
+        var candidates = await applications + files + (scope == .all ? (commands + raycastSearchableCandidates()) : [])
         guard !Task.isCancelled else { return [] }
         if scope == .files, effectiveFilter != .all {
             candidates = candidates.filter(effectiveFilter.matches)
         }
-        return Self.rankedResults(candidates, matching: effectiveQuery, recentIDs: recentResults.map(\.id))
+        let ranked = Self.rankedResults(candidates, matching: effectiveQuery, recentIDs: recentResults.map(\.id))
+        guard !priorityResults.isEmpty else { return ranked }
+        var seen = Set(priorityResults.map(\.id))
+        let tail = ranked.filter { seen.insert($0.id).inserted }
+        return Array((priorityResults + tail).prefix(Self.resultLimit))
     }
 
     @discardableResult

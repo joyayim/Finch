@@ -340,6 +340,7 @@ public final class AppState {
     public var activePeekContent: PeekContentKind?
     public var activeToast: IslandToast?
     public var showWidgetEditor: Bool = false
+    public var isEditingNookWorkspace: Bool = false
     public var showNewPocketSheet: Bool = false
     public var newPocketName: String = ""
     public var copiedHook: Bool = false
@@ -552,6 +553,11 @@ public final class AppState {
             }
         }
     }
+    public var nookWidgetLayout: NookWidgetLayout {
+        didSet {
+            nookWidgetLayout.save(to: defaults)
+        }
+    }
 
     // Callbacks registered by AppDelegate / PanelController
     public var onOpenSettings: (() -> Void)?
@@ -579,6 +585,7 @@ public final class AppState {
     public let systemActivity = SystemLiveActivityService()
     public let widgets = WidgetsAndShortcutsService()
     public let telemetry = SystemTelemetryService()
+    public let miniTerminal: NookMiniTerminalModel
 
     private let defaults: UserDefaults
     private var toastDismissTask: Task<Void, Never>?
@@ -628,6 +635,7 @@ public final class AppState {
 
     public init(defaults: UserDefaults = .standard, startServices: Bool = true) {
         self.defaults = defaults
+        self.miniTerminal = NookMiniTerminalModel(defaults: defaults)
         let subscription = AgentSubscriptionService(defaults: defaults)
         let observability = AgentObservabilityService(subscription: subscription)
         let capturePayloads = defaults.bool(forKey: Keys.agentTracePayloadCaptureEnabled)
@@ -762,6 +770,7 @@ public final class AppState {
         } else {
             self.enabledWidgets = [.calendar, .pomodoro, .todos, .notes, .shortcuts]
         }
+        self.nookWidgetLayout = NookWidgetLayout.load(from: defaults)
 
         wireServiceCallbacks()
         if startServices && !defaults.bool(forKey: Keys.dualWingsMigratedV2) {
@@ -841,6 +850,8 @@ public final class AppState {
         demoModeEnabled = false
         applyDemoModeChange()
         enabledWidgets = [.calendar, .pomodoro, .todos, .notes, .shortcuts]
+        nookWidgetLayout = .defaultLayout
+        isEditingNookWorkspace = false
         lyricsImmersiveMode = true
         traySubMode = 0
         agentsAdvancedMode = true

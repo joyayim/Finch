@@ -7,98 +7,97 @@ public struct DynamicIslandRootView: View {
         self.appState = appState
     }
 
+    private static let hardwareIslandHeight: CGFloat = 36.0
+    private static let compactCornerRadius: CGFloat = 18.0
+    private static let expandedCornerRadius: CGFloat = 28.0
+
     private var lang: ResolvedLanguage { appState.resolvedLanguage }
 
-    private var bloomAnchor: UnitPoint {
-        switch appState.lastExpansionAnchorSide {
-        case .left: UnitPoint(x: 0.38, y: 0.0)
-        case .right: UnitPoint(x: 0.62, y: 0.0)
-        case nil: .top
-        }
+    private var alignedTopMargin: CGFloat {
+        (appState.effectiveTopMargin * 2.0).rounded() / 2.0
+    }
+
+    private var morphSpring: Animation {
+        reduceResponseMotion ? .easeInOut(duration: 0.16) : .spring(response: 0.34, dampingFraction: 0.82)
     }
 
     public var body: some View {
+        let isCompact = appState.expansionMode == .compact
+        let isCompactHovering = isCompact && appState.isPointerHoveringIsland
+        let minUpY = -max(0.0, alignedTopMargin - 2.0)
+
         ZStack(alignment: .top) {
             Color.clear
 
             if !appState.isFileDragHovering {
-                let isExpanded = appState.expansionMode == .expanded
-                let isCompactHovering = appState.expansionMode == .compact && appState.isPointerHoveringIsland
-
-                // Compact companion pill / merged wings stays aligned with MacBook's native Dynamic Island (y = 5..41 pt)
+                // Compact companion pill / merged wings stays pixel-aligned with MacBook's native Dynamic Island
                 CompactIslandView(appState: appState)
                     .contextMenu { contextMenuItems }
-                    .padding(.top, appState.effectiveTopMargin)
-                    .opacity(isExpanded ? 0.0 : (appState.expansionMode == .peek ? 0.96 : 1.0))
+                    .padding(.top, alignedTopMargin)
+                    .opacity(isCompact ? 1.0 : 0.0)
                     .scaleEffect(
-                        x: isExpanded ? 0.92 : (isCompactHovering ? 1.025 : 1.0),
-                        y: isExpanded ? 0.82 : (isCompactHovering ? 1.02 : 1.0),
-                        anchor: .top
+                        x: reduceResponseMotion ? 1.0 : (isCompact ? (isCompactHovering ? 1.016 : 1.0) : 1.03),
+                        y: 1.0,
+                        anchor: .center
                     )
                     .offset(
-                        x: isExpanded ? 0 : appState.hoverParallaxOffset.width * 0.65,
-                        y: isExpanded ? 10 : appState.hoverParallaxOffset.height * 0.45
+                        x: (!reduceResponseMotion && isCompact) ? appState.hoverParallaxOffset.width * 0.35 : 0,
+                        y: 0
                     )
-                    .allowsHitTesting(!isExpanded)
-                    .animation(.spring(response: 0.34, dampingFraction: 0.80), value: appState.expansionMode)
-                    .animation(.interactiveSpring(response: 0.22, dampingFraction: 0.76), value: appState.isPointerHoveringIsland)
+                    .allowsHitTesting(isCompact)
+                    .animation(morphSpring, value: appState.expansionMode)
+                    .animation(reduceResponseMotion ? nil : .interactiveSpring(response: 0.22, dampingFraction: 0.78), value: appState.isPointerHoveringIsland)
 
-                if appState.expansionMode == .compact && appState.isUsingVirtualIsland {
+                if isCompact && appState.isUsingVirtualIsland {
                     // Center pull-down sensor is ONLY shown for virtual islands (never steals clicks below macOS native Dynamic Island)
                     ZStack {
                         Color.clear
                         Capsule(style: .continuous)
                             .fill(Color.white.opacity(appState.isPointerHoveringPullSensor ? 0.38 : 0.0))
                             .frame(width: appState.isPointerHoveringPullSensor ? 48 : 24, height: 3)
-                            .animation(.interactiveSpring(response: 0.22, dampingFraction: 0.74), value: appState.isPointerHoveringPullSensor)
+                            .animation(reduceResponseMotion ? nil : .interactiveSpring(response: 0.22, dampingFraction: 0.74), value: appState.isPointerHoveringPullSensor)
                     }
                     .frame(width: 136, height: 7.5)
                     .contentShape(Rectangle())
                     .onTapGesture { appState.expand(pinned: true) }
                     .gesture(pullDownGesture)
-                    .padding(.top, 41.5)
+                    .padding(.top, alignedTopMargin + Self.hardwareIslandHeight + 0.5)
                 }
-            }
 
-            if appState.isFileDragHovering && appState.expansionMode == .compact {
-                CompactIslandView(appState: appState)
-                    .padding(.top, appState.expandedTopOffset)
-            } else if appState.expansionMode == .peek || appState.expansionMode == .expanded {
-                // Unified Single-Shell Liquid Bloom container (Peek <-> Expanded morph seamlessly in-place!)
+                // Persistent in-place morphing shell anchored directly at effectiveTopMargin (exact Dynamic Island center)
                 VStack(spacing: 10) {
                     morphingIslandShell
                     if appState.expansionMode == .expanded && !appState.isLauncherPresented {
                         floatingBottomDockContainer
                             .transition(
-                                .asymmetric(
-                                    insertion: .offset(y: -14).combined(with: .scale(scale: 0.88, anchor: .top)).combined(with: .opacity),
-                                    removal: .offset(y: -10).combined(with: .scale(scale: 0.90, anchor: .top)).combined(with: .opacity)
-                                )
+                                reduceResponseMotion
+                                    ? .opacity
+                                    : .asymmetric(
+                                        insertion: .offset(y: -12).combined(with: .scale(scale: 0.90, anchor: .top)).combined(with: .opacity),
+                                        removal: .offset(y: -8).combined(with: .scale(scale: 0.92, anchor: .top)).combined(with: .opacity)
+                                    )
                             )
                     }
                 }
                 .gesture(verticalCollapseGesture, including: appState.isLauncherPresented ? .subviews : .all)
                 .contextMenu { contextMenuItems }
-                .padding(.top, appState.expandedTopOffset)
+                .padding(.top, alignedTopMargin)
                 .offset(
-                    x: appState.dragStretchOffset.width * 0.14 + appState.hoverParallaxOffset.width * 0.45,
-                    y: max(-18, appState.dragStretchOffset.height * 0.22 + appState.hoverParallaxOffset.height * 0.35)
+                    x: (!isCompact && !reduceResponseMotion) ? (appState.dragStretchOffset.width * 0.12 + appState.hoverParallaxOffset.width * 0.25) : 0,
+                    y: (!isCompact && !reduceResponseMotion) ? max(minUpY, min(10.0, appState.dragStretchOffset.height * 0.20 + appState.hoverParallaxOffset.height * 0.20)) : 0
                 )
-                .transition(
-                    .asymmetric(
-                        insertion: .offset(y: -32).combined(with: .scale(scale: 0.38, anchor: bloomAnchor)).combined(with: .opacity),
-                        removal: .offset(y: -28).combined(with: .scale(scale: 0.36, anchor: bloomAnchor)).combined(with: .opacity)
-                    )
-                )
+            } else if isCompact {
+                CompactIslandView(appState: appState)
+                    .padding(.top, alignedTopMargin)
             }
         }
         .frame(width: AppState.canvasSize.width, height: AppState.canvasSize.height, alignment: .top)
         .environment(\.colorScheme, .dark)
         .ignoresSafeArea()
-        .animation(.spring(response: 0.38, dampingFraction: 0.80, blendDuration: 0.14), value: appState.expansionMode)
+        .animation(morphSpring, value: appState.expansionMode)
     }
 
-    // Unified persistent morphing card container for both Peek and Expanded modes
+    // Unified persistent morphing card container for Compact <-> Peek <-> Expanded modes
     @Environment(\.accessibilityReduceMotion) private var reduceResponseMotion
 
     private var showsAgentProcessingGlow: Bool {
@@ -111,53 +110,118 @@ public struct DynamicIslandRootView: View {
     }
 
     private var morphingIslandShell: some View {
-        let size = appState.currentIslandSize()
-        return Group {
-            if appState.expansionMode == .peek {
-                PeekIslandView(appState: appState, showsBackground: false)
-                    .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .onTapGesture {
-                        appState.expandFromActivePeek()
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-            } else if appState.isLauncherPresented {
-                IslandLauncherView(
-                    language: lang,
-                    searchService: appState.launcherSearchService,
-                    onClose: { appState.dismissLauncher() },
-                    onCommand: { appState.runLauncherCommand($0) },
-                    onOpenAISettings: { appState.openSettingsFromDock(selecting: .general) },
-                    initialScope: appState.launcherInitialScope,
-                    readNowPlaying: { await appState.nowPlaying.readForLauncher() },
-                    onLocalReadActivityChanged: { appState.isLauncherReadingLocalContext = $0 },
-                    onAgentProcessingChanged: { isProcessing in
-                        if appState.isLauncherPresented { appState.isLauncherAgentProcessing = isProcessing }
-                    },
-                    onResponseLayoutChanged: { layout in
-                        if appState.isLauncherPresented { appState.launcherAIResponseLayout = layout }
-                    },
-                    aiAgents: appState.aiAgents
+        let isCompact = appState.expansionMode == .compact
+        let contentSize = appState.currentIslandSize()
+        let compactOriginWidth: CGFloat = appState.compactStyle == .mergedWings
+            ? (appState.effectiveClearanceWidth + appState.mergedSingleWingWidth * 2.0)
+            : appState.effectiveClearanceWidth
+        let shellWidth: CGFloat = isCompact ? compactOriginWidth : contentSize.width
+        let shellHeight: CGFloat = isCompact ? Self.hardwareIslandHeight : (contentSize.height + Self.hardwareIslandHeight)
+        let shellRadius: CGFloat = isCompact ? Self.compactCornerRadius : Self.expandedCornerRadius
+        let shellShape = RoundedRectangle(cornerRadius: shellRadius, style: .continuous)
+
+        return ZStack(alignment: .top) {
+            if !isCompact {
+                VStack(spacing: 0) {
+                    IslandCrownHeaderView(appState: appState)
+                        .frame(width: contentSize.width, height: Self.hardwareIslandHeight)
+                        .overlay {
+                            if appState.expansionMode == .expanded && !appState.isLauncherPresented && appState.selectedTab == .finch {
+                                HStack(spacing: 0) {
+                                    Color.clear
+                                        .frame(width: (contentSize.width + appState.effectiveClearanceWidth) * 0.5 + 10)
+                                        .allowsHitTesting(false)
+
+                                    Button {
+                                        withAnimation(morphSpring) {
+                                            appState.isEditingNookWorkspace.toggle()
+                                        }
+                                    } label: {
+                                        Image(systemName: appState.isEditingNookWorkspace ? "checkmark" : "slider.horizontal.3")
+                                            .font(.system(size: 10, weight: .bold))
+                                            .foregroundStyle(appState.isEditingNookWorkspace ? .black : .white.opacity(0.82))
+                                            .frame(width: 22, height: 22)
+                                            .background(
+                                                Circle().fill(
+                                                    appState.isEditingNookWorkspace
+                                                        ? Color(hex: "#F59E0B")
+                                                        : Color.white.opacity(0.11)
+                                                )
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(
+                                        appState.isEditingNookWorkspace
+                                            ? resolveNookText(LocalizedText("完成编辑", "完成編輯", "Done Editing", "編集を完了"), in: lang)
+                                            : resolveNookText(LocalizedText("编辑工作台", "編輯工作台", "Edit Workspace", "ワークスペースを編集"), in: lang)
+                                    )
+
+                                    Spacer(minLength: 0)
+                                        .allowsHitTesting(false)
+                                }
+                                .frame(width: contentSize.width, height: Self.hardwareIslandHeight)
+                            }
+                        }
+
+                    activeExpandedOrPeekBody
+                        .frame(width: contentSize.width, height: contentSize.height)
+                }
+                .transition(
+                    reduceResponseMotion
+                        ? .opacity
+                        : .opacity.combined(with: .scale(scale: 0.95, anchor: .top))
                 )
-                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
-            } else {
-                expandedTabContent
-                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
             }
         }
-        .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .background(IslandMaterialBackground(theme: appState.materialTheme, cornerRadius: 28))
+        .frame(width: shellWidth, height: shellHeight, alignment: .top)
+        .clipShape(shellShape)
+        .background(IslandMaterialBackground(theme: appState.materialTheme, cornerRadius: shellRadius))
         .overlay {
-            if showsAgentProcessingGlow {
-                FinchEdgeGlow(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), intensity: .prominent)
+            if !isCompact && showsAgentProcessingGlow {
+                FinchEdgeGlow(shape: shellShape, intensity: .prominent)
             }
         }
-        .animation(reduceResponseMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86),
-                   value: appState.launcherAIResponseLayout?.size)
+        .opacity(isCompact ? 0.0 : 1.0)
+        .allowsHitTesting(!isCompact)
+        .animation(morphSpring, value: appState.launcherAIResponseLayout?.size)
         .simultaneousGesture(horizontalTabSwipeGesture, including: appState.isLauncherPresented ? .subviews : .all)
-        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: appState.selectedTab)
-        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: appState.lyricsImmersiveMode)
-        .animation(.spring(response: 0.36, dampingFraction: 0.80), value: appState.expansionMode)
+        .animation(morphSpring, value: appState.selectedTab)
+        .animation(morphSpring, value: appState.lyricsImmersiveMode)
+        .animation(morphSpring, value: appState.expansionMode)
+    }
+
+    @ViewBuilder
+    private var activeExpandedOrPeekBody: some View {
+        if appState.expansionMode == .peek {
+            PeekIslandView(appState: appState, showsBackground: false)
+                .contentShape(RoundedRectangle(cornerRadius: Self.expandedCornerRadius, style: .continuous))
+                .onTapGesture {
+                    appState.expandFromActivePeek()
+                }
+                .transition(reduceResponseMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+        } else if appState.isLauncherPresented {
+            IslandLauncherView(
+                language: lang,
+                searchService: appState.launcherSearchService,
+                onClose: { appState.dismissLauncher() },
+                onCommand: { appState.runLauncherCommand($0) },
+                onOpenAISettings: { appState.openSettingsFromDock(selecting: .general) },
+                initialScope: appState.launcherInitialScope,
+                readNowPlaying: { await appState.nowPlaying.readForLauncher() },
+                onLocalReadActivityChanged: { appState.isLauncherReadingLocalContext = $0 },
+                onAgentProcessingChanged: { isProcessing in
+                    if appState.isLauncherPresented { appState.isLauncherAgentProcessing = isProcessing }
+                },
+                onResponseLayoutChanged: { layout in
+                    if appState.isLauncherPresented { appState.launcherAIResponseLayout = layout }
+                },
+                aiAgents: appState.aiAgents
+            )
+            .transition(reduceResponseMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+        } else {
+            expandedTabContent
+                .transition(reduceResponseMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+        }
     }
 
     @ViewBuilder

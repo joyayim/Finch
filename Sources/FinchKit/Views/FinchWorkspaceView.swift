@@ -10,19 +10,196 @@ public struct FinchWorkspaceView: View {
     private var lang: ResolvedLanguage { appState.resolvedLanguage }
 
     public var body: some View {
-        HStack(spacing: 10) {
-            pomodoroRulerCard
-                .frame(width: 204)
-            audioSlidersCard
-                .frame(width: 180)
-            dualSparklineTiles
-                .frame(width: 140)
-            miniCalendarCard
-                .frame(maxWidth: .infinity)
+        let activeWidgets = appState.nookWidgetLayout.activeWidgets
+        let spacing: CGFloat = activeWidgets.count >= 5 ? 8 : 10
+        let editorHeight: CGFloat = appState.isEditingNookWorkspace ? 40 : 0
+
+        GeometryReader { geo in
+            let gridHeight = max(0, geo.size.height - editorHeight)
+            let resolved = NookWidgetLayout.resolveColumns(
+                for: activeWidgets,
+                availableWidth: geo.size.width,
+                spacing: spacing
+            )
+
+            VStack(spacing: 6) {
+                Group {
+                    if resolved.needsScroll {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            widgetRow(activeWidgets: activeWidgets, widths: resolved.widths, spacing: spacing)
+                                .frame(height: gridHeight)
+                        }
+                    } else {
+                        widgetRow(activeWidgets: activeWidgets, widths: resolved.widths, spacing: spacing)
+                            .frame(width: geo.size.width, height: gridHeight)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if appState.isEditingNookWorkspace {
+                    NookWorkspaceEditorBar(appState: appState)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.28, dampingFraction: 0.82), value: appState.isEditingNookWorkspace)
+            .animation(.spring(response: 0.28, dampingFraction: 0.82), value: activeWidgets)
         }
         .padding(.horizontal, appState.widgetPadding + 2)
         .padding(.vertical, appState.widgetPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contextMenu {
+            workspaceContextMenu(for: nil, at: nil)
+        }
+        .onDisappear {
+            appState.isEditingNookWorkspace = false
+        }
+    }
+
+    private func widgetRow(activeWidgets: [NookWidgetKind], widths: [CGFloat], spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(Array(activeWidgets.enumerated()), id: \.element.id) { index, kind in
+                let colWidth = index < widths.count ? widths[index] : kind.minimumWidth
+                widgetCard(for: kind)
+                    .frame(width: colWidth)
+                    .frame(maxHeight: .infinity)
+                    .overlay {
+                        if appState.isEditingNookWorkspace {
+                            NookCardEditControls(
+                                kind: kind,
+                                index: index,
+                                totalCount: activeWidgets.count,
+                                appState: appState
+                            )
+                        }
+                    }
+                    .contextMenu {
+                        workspaceContextMenu(for: kind, at: index)
+                    }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func widgetCard(for kind: NookWidgetKind) -> some View {
+        switch kind {
+        case .pomodoro:
+            pomodoroRulerCard
+        case .audioMixer:
+            audioSlidersCard
+        case .systemStats:
+            dualSparklineTiles
+        case .miniCalendar:
+            miniCalendarCard
+        case .quickNotes:
+            WidgetsBentoView(appState: appState).notesCard
+        case .todos:
+            WidgetsBentoView(appState: appState).todosCard
+        case .shortcuts:
+            WidgetsBentoView(appState: appState).shortcutsCard
+        case .miniTerminal:
+            NookMiniTerminalWidget(model: appState.miniTerminal, language: lang)
+        }
+    }
+
+    @ViewBuilder
+    private func workspaceContextMenu(for kind: NookWidgetKind?, at index: Int?) -> some View {
+        let layout = appState.nookWidgetLayout
+        Button {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                appState.isEditingNookWorkspace.toggle()
+            }
+        } label: {
+            Label(
+                appState.isEditingNookWorkspace
+                    ? resolveNookText(LocalizedText("完成编辑", "完成編輯", "Done Editing", "編集を完了"), in: lang)
+                    : resolveNookText(LocalizedText("编辑工作台", "編輯工作台", "Edit Workspace", "ワークスペースを編集"), in: lang),
+                systemImage: appState.isEditingNookWorkspace ? "checkmark.circle" : "slider.horizontal.3"
+            )
+        }
+
+        if let kind, let index {
+            Divider()
+            Button {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    appState.nookWidgetLayout.moveWidget(kind, by: -1)
+                }
+            } label: {
+                Label(resolveNookText(LocalizedText("向左移动", "向左移動", "Move Left", "左へ移動"), in: lang), systemImage: "arrow.left")
+            }
+            .disabled(index == 0)
+
+            Button {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    appState.nookWidgetLayout.moveWidget(kind, by: 1)
+                }
+            } label: {
+                Label(resolveNookText(LocalizedText("向右移动", "向右移動", "Move Right", "右へ移動"), in: lang), systemImage: "arrow.right")
+            }
+            .disabled(index >= layout.activeWidgets.count - 1)
+
+            if !layout.inactiveWidgets.isEmpty {
+                Menu(resolveNookText(LocalizedText("替换为", "替換為", "Replace With", "置き換える"), in: lang)) {
+                    ForEach(layout.inactiveWidgets) { candidate in
+                        Button {
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                appState.nookWidgetLayout.replaceWidget(at: index, with: candidate)
+                            }
+                        } label: {
+                            Label(candidate.localizedTitle(in: lang), systemImage: candidate.iconName)
+                        }
+                    }
+                }
+            }
+
+            Button(role: .destructive) {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    appState.nookWidgetLayout.removeWidget(kind)
+                }
+            } label: {
+                Label(resolveNookText(LocalizedText("移除卡片", "移除卡片", "Remove Widget", "ウィジェットを削除"), in: lang), systemImage: "trash")
+            }
+            .disabled(!layout.canRemoveWidget)
+        }
+
+        Divider()
+
+        if layout.canAddWidget {
+            Menu(resolveNookText(LocalizedText("添加卡片", "加入卡片", "Add Widget", "ウィジェットを追加"), in: lang)) {
+                ForEach(layout.inactiveWidgets) { candidate in
+                    Button {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            appState.nookWidgetLayout.addWidget(candidate)
+                        }
+                    } label: {
+                        Label(candidate.localizedTitle(in: lang), systemImage: candidate.iconName)
+                    }
+                }
+            }
+        }
+
+        Menu(resolveNookText(LocalizedText("卡片数量", "卡片數量", "Widget Slots", "カード数"), in: lang)) {
+            ForEach(NookWidgetLayout.minSlots...NookWidgetLayout.maxSlots, id: \.self) { count in
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                        appState.nookWidgetLayout.setMaxSlots(count)
+                    }
+                } label: {
+                    if layout.maxSlots == count {
+                        Label("\(count)", systemImage: "checkmark")
+                    } else {
+                        Text("\(count)")
+                    }
+                }
+            }
+        }
+
+        Button {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                appState.nookWidgetLayout.resetToDefaults()
+            }
+        } label: {
+            Label(resolveNookText(LocalizedText("恢复默认布局", "重設預設版面", "Reset Default Layout", "デフォルト配置に戻す"), in: lang), systemImage: "arrow.counterclockwise")
+        }
     }
 
     // 1. Pomodoro with draggable horizontal tick-mark ruler dial
@@ -136,7 +313,7 @@ public struct FinchWorkspaceView: View {
             }
         }
         .padding(12)
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .islandCard(cornerRadius: 18, tintOpacity: 0.06)
     }
 
@@ -171,7 +348,7 @@ public struct FinchWorkspaceView: View {
             }
         }
         .padding(12)
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .islandCard(cornerRadius: 18, tintOpacity: 0.06)
     }
 

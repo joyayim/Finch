@@ -12,7 +12,7 @@ public struct TrayAndClipboardView: View {
 
     public var body: some View {
         VStack(spacing: 9) {
-            // Top segmented switcher
+            // Top segmented switcher (kept cleanly clear of the center Dynamic Island safe column)
             HStack {
                 HStack(spacing: 3) {
                     subModeButton(index: 0, title: L10n.settingsFilePockets(lang), icon: "tray.full.fill")
@@ -21,7 +21,7 @@ public struct TrayAndClipboardView: View {
                 .padding(3)
                 .background(Capsule().fill(Color.white.opacity(0.08)))
 
-                Spacer()
+                Spacer(minLength: max(16, appState.effectiveClearanceWidth * 0.5))
 
                 if appState.traySubMode == 0 {
                     Button {
@@ -230,6 +230,8 @@ public struct TrayAndClipboardView: View {
 
     private var clipboardPanel: some View {
         @Bindable var tray = appState.trayAndClipboard
+        let pasteService = ClipboardDirectPasteService.shared
+
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
@@ -238,6 +240,21 @@ public struct TrayAndClipboardView: View {
                         .textFieldStyle(.plain)
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white)
+                        .onSubmit {
+                            if let first = tray.filteredClipboard.first {
+                                handleClipboardItemActivation(first)
+                            }
+                        }
+                    if !tray.clipboardSearch.isEmpty {
+                        Button {
+                            tray.clipboardSearch = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.white.opacity(0.45))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
@@ -256,7 +273,71 @@ public struct TrayAndClipboardView: View {
                         }
                         .buttonStyle(.plain)
                     }
+
+                    Button {
+                        tray.showPinnedClipboardOnly.toggle()
+                    } label: {
+                        Image(systemName: tray.showPinnedClipboardOnly ? "pin.fill" : "pin")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(tray.showPinnedClipboardOnly ? .black : Color(hex: "#FBBF24"))
+                            .frame(width: 24, height: 22)
+                            .background(
+                                Capsule().fill(
+                                    tray.showPinnedClipboardOnly
+                                        ? Color(hex: "#FBBF24")
+                                        : Color.white.opacity(0.08)
+                                )
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .help(resolveNookText(LocalizedText("仅显示已置顶", "僅顯示已置頂", "Pinned only", "ピン留めのみ"), in: lang))
                 }
+            }
+
+            if pasteService.showAccessibilityHint && !pasteService.isAccessibilityTrusted {
+                HStack(spacing: 7) {
+                    Image(systemName: "hand.raised.fill")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Color(hex: "#F59E0B"))
+                    Text(
+                        resolveNookText(
+                            LocalizedText(
+                                "开启辅助功能以直接粘贴 (⌘V)；当前已复制",
+                                "開啟輔助使用以直接貼上 (⌘V)；目前已複製",
+                                "Enable Accessibility for direct ⌘V paste (copied to clipboard)",
+                                "アクセシビリティ許可で直接 ⌘V ペースト（コピー済み）"
+                            ),
+                            in: lang
+                        )
+                    )
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.86))
+                    .lineLimit(1)
+                    Spacer()
+                    Button {
+                        pasteService.promptForAccessibilityPermission()
+                    } label: {
+                        Text(resolveNookText(LocalizedText("授权", "授權", "Allow", "許可"), in: lang))
+                            .font(.system(size: 9.5, weight: .bold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2.5)
+                            .background(Capsule().fill(Color(hex: "#F59E0B")))
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        pasteService.showAccessibilityHint = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.45))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(hex: "#F59E0B").opacity(0.12)))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color(hex: "#F59E0B").opacity(0.32), lineWidth: 0.7))
             }
 
             if tray.filteredClipboard.isEmpty {
@@ -274,34 +355,116 @@ public struct TrayAndClipboardView: View {
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 5) {
-                        ForEach(tray.filteredClipboard.prefix(12)) { entry in
-                            Button { tray.copyClipboardEntry(entry) } label: {
-                                HStack(spacing: 8) {
-                                    Text(entry.content)
-                                        .font(.system(size: 11, design: entry.category == .code ? .monospaced : .default))
-                                        .foregroundStyle(.white.opacity(0.92))
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Text(entry.relativeTime)
-                                        .font(.system(size: 9.5))
-                                        .foregroundStyle(.white.opacity(0.45))
-                                    Button { tray.togglePin(entry) } label: {
-                                        Image(systemName: entry.isPinned ? "pin.fill" : "pin")
-                                            .font(.system(size: 10))
-                                            .foregroundStyle(entry.isPinned ? Color(hex: "#FBBF24") : .white.opacity(0.35))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 6.5)
-                                .islandCard(cornerRadius: 10, tintOpacity: 0.06)
-                            }
-                            .buttonStyle(.plain)
+                        ForEach(tray.filteredClipboard.prefix(40)) { entry in
+                            clipboardRow(entry)
                         }
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func clipboardRow(_ entry: ClipboardEntry) -> some View {
+        let tray = appState.trayAndClipboard
+        return HStack(spacing: 8) {
+            Button {
+                handleClipboardItemActivation(entry)
+            } label: {
+                HStack(spacing: 8) {
+                    Text(entry.content)
+                        .font(.system(size: 11, design: entry.category == .code ? .monospaced : .default))
+                        .foregroundStyle(.white.opacity(0.92))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("⌘V")
+                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.36))
+                    Text(entry.relativeTime)
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(.white.opacity(0.45))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                tray.togglePin(entry)
+            } label: {
+                Image(systemName: entry.isPinned ? "pin.fill" : "pin")
+                    .font(.system(size: 10))
+                    .foregroundStyle(entry.isPinned ? Color(hex: "#FBBF24") : .white.opacity(0.35))
+                    .frame(width: 20, height: 20)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6.5)
+        .islandCard(cornerRadius: 10, tintOpacity: 0.06)
+        .help(
+            resolveNookText(
+                LocalizedText(
+                    "点击直接粘贴 · ⌥-点击仅复制",
+                    "點擊直接貼上 · ⌥-點擊僅複製",
+                    "Click to paste · ⌥-Click to copy",
+                    "クリックでペースト · ⌥クリックでコピーのみ"
+                ),
+                in: lang
+            )
+        )
+        .contextMenu {
+            Button {
+                handleDirectPaste(entry)
+            } label: {
+                Label(
+                    resolveNookText(LocalizedText("直接粘贴 (⌘V)", "直接貼上 (⌘V)", "Paste (⌘V)", "ペースト (⌘V)"), in: lang),
+                    systemImage: "doc.on.clipboard"
+                )
+            }
+            Button {
+                tray.copyClipboardEntry(entry)
+            } label: {
+                Label(
+                    resolveNookText(LocalizedText("仅复制 (⌥-点击)", "僅複製 (⌥-點擊)", "Copy Only (⌥-Click)", "コピーのみ (⌥クリック)"), in: lang),
+                    systemImage: "doc.on.doc"
+                )
+            }
+            Divider()
+            Button {
+                tray.togglePin(entry)
+            } label: {
+                Label(
+                    entry.isPinned
+                        ? resolveNookText(LocalizedText("取消置顶", "取消置頂", "Unpin", "ピン解除"), in: lang)
+                        : resolveNookText(LocalizedText("置顶", "置頂", "Pin", "ピン留め"), in: lang),
+                    systemImage: entry.isPinned ? "pin.slash" : "pin"
+                )
+            }
+            Button(role: .destructive) {
+                tray.deleteClipboardEntry(entry)
+            } label: {
+                Label(
+                    resolveNookText(LocalizedText("删除", "刪除", "Delete", "削除"), in: lang),
+                    systemImage: "trash"
+                )
+            }
+        }
+    }
+
+    private func handleClipboardItemActivation(_ entry: ClipboardEntry) {
+        if NSEvent.modifierFlags.contains(.option) {
+            appState.trayAndClipboard.copyClipboardEntry(entry)
+        } else {
+            handleDirectPaste(entry)
+        }
+    }
+
+    private func handleDirectPaste(_ entry: ClipboardEntry) {
+        appState.trayAndClipboard.directPasteClipboardEntry(entry, lang: lang) {
+            if !appState.isLockedOpen {
+                appState.isPinnedByTouchOrClick = false
+                appState.expansionMode = .compact
+            }
+        }
     }
 }

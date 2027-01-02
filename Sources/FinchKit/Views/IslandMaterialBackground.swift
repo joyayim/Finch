@@ -2,6 +2,8 @@ import AppKit
 import SwiftUI
 
 public final class ClippedVisualEffectView: NSVisualEffectView {
+    private var appliedMaskRadius: CGFloat = 0
+
     public var maskCornerRadius: CGFloat = 18 {
         didSet {
             if abs(oldValue - maskCornerRadius) > 0.25 {
@@ -33,14 +35,18 @@ public final class ClippedVisualEffectView: NSVisualEffectView {
 
     public override func layout() {
         super.layout()
-        layer?.cornerRadius = maskCornerRadius
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
         updateCornerMask()
     }
 
     private func updateCornerMask() {
-        let r = max(2.0, min(maskCornerRadius, 60.0))
+        let boundsLimit = (bounds.width > 2.0 && bounds.height > 2.0)
+            ? min(bounds.width, bounds.height) * 0.5
+            : 60.0
+        let r = max(2.0, min(min(maskCornerRadius, boundsLimit), 60.0))
+        guard abs(r - appliedMaskRadius) > 0.2 else { return }
+        appliedMaskRadius = r
         let side = r * 2.0 + 6.0
         let size = NSSize(width: side, height: side)
         let image = NSImage(size: size, flipped: false) { rect in
@@ -195,36 +201,69 @@ public struct IslandMaterialBackground: View {
                 BehindWindowBlurView(cornerRadius: cornerRadius)
                     .clipShape(shape)
 
-                // Finch Liquid Glass: deep #040406 upper band melting into
-                // genuinely translucent glass lens refraction along the bottom 38%
-                shape.fill(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color(red: 0.015, green: 0.015, blue: 0.025).opacity(0.95), location: 0.00),
-                            .init(color: Color(red: 0.03, green: 0.035, blue: 0.05).opacity(0.84), location: 0.54),
-                            .init(color: Color(red: 0.06, green: 0.07, blue: 0.10).opacity(0.52), location: 0.82),
-                            .init(color: Color(red: 0.08, green: 0.09, blue: 0.13).opacity(0.34), location: 1.00)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
+                // Height-aware optical depth: top 36pt crown fuses seamlessly with the
+                // #000000 hardware Dynamic Island pill while the body below exhibits true glass depth.
+                GeometryReader { proxy in
+                    let h = max(proxy.size.height, 36.0)
+                    let crownSolidEnd = min(1.0, 26.0 / h)
+                    let crownBandEnd = max(crownSolidEnd, min(1.0, 36.0 / h))
+                    let crownFeatherEnd = max(crownBandEnd, min(1.0, 74.0 / h))
+                    let midGlassLoc = max(crownFeatherEnd, 0.72)
+                    let showBodyOptics = h > 44.0
 
-                // Subtle bottom glass lens specular sheen
-                shape.fill(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.clear, location: 0.84),
-                            .init(color: Color.white.opacity(0.14), location: 1.00)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
+                    ZStack {
+                        LinearGradient(
+                            stops: [
+                                .init(color: Color.black.opacity(0.99), location: 0.00),
+                                .init(color: Color.black.opacity(0.97), location: crownSolidEnd),
+                                .init(color: Color(red: 0.010, green: 0.012, blue: 0.018).opacity(0.94), location: crownBandEnd),
+                                .init(color: Color(red: 0.035, green: 0.042, blue: 0.062).opacity(0.68), location: crownFeatherEnd),
+                                .init(color: Color(red: 0.055, green: 0.066, blue: 0.098).opacity(0.50), location: midGlassLoc),
+                                .init(color: Color(red: 0.075, green: 0.090, blue: 0.130).opacity(0.38), location: 1.00)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
 
-                rimStroke(shape: shape, topOpacity: 0.18, bottomOpacity: 0.22, lineWidth: 0.85)
+                        // Subtle cool optical refraction tint below the dark crown
+                        if showBodyOptics {
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .clear, location: crownBandEnd),
+                                    .init(color: Color(red: 0.56, green: 0.76, blue: 1.0).opacity(0.038), location: max(crownBandEnd, min(1.0, 0.58))),
+                                    .init(color: Color(red: 0.56, green: 0.76, blue: 1.0).opacity(0.022), location: 1.00)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+
+                            // Crisp bottom glass lens caustics sheen
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color.clear, location: 0.80),
+                                    .init(color: Color.white.opacity(0.10), location: 1.00)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                    }
+                }
+                .clipShape(shape)
+
+                specularRimStroke(
+                    shape: shape,
+                    stops: [
+                        .init(color: Color.white.opacity(0.24), location: 0.00),
+                        .init(color: Color.white.opacity(0.11), location: 0.22),
+                        .init(color: Color.white.opacity(0.08), location: 0.62),
+                        .init(color: Color.white.opacity(0.19), location: 1.00)
+                    ],
+                    lineWidth: 0.75
+                )
             }
-            .shadow(color: .black.opacity(0.46), radius: 22, x: 0, y: 12)
+            .shadow(color: .black.opacity(0.38), radius: 24, x: 0, y: 12)
+            .shadow(color: .black.opacity(0.20), radius: 5, x: 0, y: 2)
             .allowsHitTesting(false)
 
         case .clearGlass:
@@ -232,49 +271,50 @@ public struct IslandMaterialBackground: View {
                 BehindWindowBlurView(cornerRadius: cornerRadius)
                     .clipShape(shape)
 
-                shape.fill(
+                GeometryReader { proxy in
+                    let h = max(proxy.size.height, 36.0)
+                    let crownEnd = min(1.0, 36.0 / h)
+                    let featherEnd = max(crownEnd, min(1.0, 72.0 / h))
+
                     LinearGradient(
                         stops: [
                             .init(color: Color.black.opacity(0.96), location: 0.00),
-                            .init(color: Color.black.opacity(0.92), location: 0.14),
-                            .init(color: Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.64), location: 0.32),
-                            .init(color: Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.58), location: 1.00)
+                            .init(color: Color.black.opacity(0.92), location: crownEnd),
+                            .init(color: Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.54), location: featherEnd),
+                            .init(color: Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.46), location: 1.00)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
-                )
+                }
+                .clipShape(shape)
 
-                rimStroke(shape: shape, topOpacity: 0.22, bottomOpacity: 0.12, lineWidth: 0.85)
+                rimStroke(shape: shape, topOpacity: 0.22, bottomOpacity: 0.14, lineWidth: 0.75)
             }
-            .shadow(color: .black.opacity(0.36), radius: 18, x: 0, y: 8)
+            .shadow(color: .black.opacity(0.36), radius: 20, x: 0, y: 10)
+            .shadow(color: .black.opacity(0.18), radius: 4, x: 0, y: 2)
             .allowsHitTesting(false)
 
         case .proledBlack:
             shape
                 .fill(Color.black)
                 .overlay {
-                    rimStroke(shape: shape, topOpacity: 0.14, bottomOpacity: 0.14, lineWidth: 0.75)
+                    rimStroke(shape: shape, topOpacity: 0.12, bottomOpacity: 0.12, lineWidth: 0.75)
                 }
-                .shadow(color: .black.opacity(0.58), radius: 20, x: 0, y: 9)
+                .shadow(color: .black.opacity(0.52), radius: 22, x: 0, y: 10)
                 .allowsHitTesting(false)
         }
     }
 
     @ViewBuilder
-    private func rimStroke(
+    private func specularRimStroke(
         shape: RoundedRectangle,
-        topOpacity: Double,
-        bottomOpacity: Double,
+        stops: [Gradient.Stop],
         lineWidth: CGFloat
     ) -> some View {
         let baseStroke = shape.strokeBorder(
             LinearGradient(
-                colors: [
-                    Color.white.opacity(topOpacity),
-                    Color.white.opacity((topOpacity + bottomOpacity) * 0.5),
-                    Color.white.opacity(bottomOpacity)
-                ],
+                stops: stops,
                 startPoint: .top,
                 endPoint: .bottom
             ),
@@ -295,6 +335,24 @@ public struct IslandMaterialBackground: View {
         } else {
             baseStroke
         }
+    }
+
+    @ViewBuilder
+    private func rimStroke(
+        shape: RoundedRectangle,
+        topOpacity: Double,
+        bottomOpacity: Double,
+        lineWidth: CGFloat
+    ) -> some View {
+        specularRimStroke(
+            shape: shape,
+            stops: [
+                .init(color: Color.white.opacity(topOpacity), location: 0.00),
+                .init(color: Color.white.opacity((topOpacity + bottomOpacity) * 0.5), location: 0.50),
+                .init(color: Color.white.opacity(bottomOpacity), location: 1.00)
+            ],
+            lineWidth: lineWidth
+        )
     }
 }
 

@@ -7,14 +7,31 @@ import PDFKit
 import UniformTypeIdentifiers
 
 public enum ConvertibleTargetFormat: String, CaseIterable, Identifiable, Sendable {
-    case pdf = "PDF"
     case png = "PNG"
     case jpg = "JPG"
-    case m4a = "M4A"
+    case webp = "WEBP"
+    case heic = "HEIC"
+    case pdf = "PDF"
     case mp4 = "MP4"
+    case gif = "GIF"
+    case mp3 = "MP3"
+    case m4a = "M4A"
 
     public var id: String { rawValue }
     public var fileExtension: String { rawValue.lowercased() }
+    public var pillTitle: String { self == .jpg ? "JPEG" : rawValue }
+
+    public func matchesSourceExtension(_ ext: String) -> Bool {
+        let lower = ext.lowercased()
+        switch self {
+        case .jpg:
+            return lower == "jpg" || lower == "jpeg"
+        case .heic:
+            return lower == "heic" || lower == "heif"
+        default:
+            return lower == fileExtension
+        }
+    }
 }
 
 public enum FileConverterError: LocalizedError {
@@ -35,22 +52,119 @@ public enum FileConverterError: LocalizedError {
 }
 
 public enum FileConverterService {
-    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp", "tiff", "tif", "heic", "bmp", "gif"]
-    private static let textExtensions: Set<String> = ["txt", "md", "markdown", "json", "swift", "py", "js", "ts", "html", "css", "log", "csv"]
-    private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
+    public enum DetectedDropCategory: String, Sendable {
+        case image
+        case media
+        case document
+        case generic
+    }
+
+    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp", "tiff", "tif", "heic", "heif", "bmp", "gif"]
+    private static let textExtensions: Set<String> = ["md", "markdown", "txt", "json", "swift", "py", "js", "ts", "html", "css", "log", "csv"]
+    private static let avNativeVideoExtensions: Set<String> = ["mov", "mp4", "m4v"]
+    private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v", "mkv", "webm", "avi"]
+    private static let audioExtensions: Set<String> = ["mp3", "m4a", "wav", "aac", "flac", "aiff", "caf", "ogg"]
+
+    public static var ffmpegExecutableURL: URL? {
+        findExecutable(named: "ffmpeg", preferredPaths: [
+            "/opt/homebrew/bin/ffmpeg",
+            "/usr/local/bin/ffmpeg",
+            "/usr/bin/ffmpeg"
+        ])
+    }
+
+    public static var isFFmpegAvailable: Bool {
+        ffmpegExecutableURL != nil
+    }
+
+    public static var isAVExportAvailable: Bool {
+        !AVAssetExportSession.allExportPresets().isEmpty
+    }
+
+    private static var cwebpExecutableURL: URL? {
+        findExecutable(named: "cwebp", preferredPaths: [
+            "/opt/homebrew/bin/cwebp",
+            "/usr/local/bin/cwebp"
+        ])
+    }
+
+    private static func findExecutable(named name: String, preferredPaths: [String]) -> URL? {
+        let fm = FileManager.default
+        for path in preferredPaths where fm.isExecutableFile(atPath: path) {
+            return URL(fileURLWithPath: path)
+        }
+        if let pathEnv = ProcessInfo.processInfo.environment["PATH"] {
+            for dir in pathEnv.split(separator: ":") {
+                let candidate = "\(dir)/\(name)"
+                if fm.isExecutableFile(atPath: candidate) {
+                    return URL(fileURLWithPath: candidate)
+                }
+            }
+        }
+        return nil
+    }
+
+    public static func detectCategory(for url: URL) -> DetectedDropCategory {
+        let ext = url.pathExtension.lowercased()
+        if imageExtensions.contains(ext) {
+            return .image
+        }
+        if videoExtensions.contains(ext) || audioExtensions.contains(ext) {
+            return .media
+        }
+        if textExtensions.contains(ext) {
+            return .document
+        }
+        return .generic
+    }
+
+    public static func detectCategory(for urls: [URL]) -> DetectedDropCategory {
+        guard let first = urls.first else { return .generic }
+        return detectCategory(for: first)
+    }
 
     public static func supportedTargets(for url: URL) -> [ConvertibleTargetFormat] {
         let ext = url.pathExtension.lowercased()
         if imageExtensions.contains(ext) {
-            return [.png, .jpg, .pdf].filter { $0.fileExtension != ext }
+            return [.png, .jpg, .webp, .heic, .pdf].filter { !$0.matchesSourceExtension(ext) }
+        }
+        if videoExtensions.contains(ext) {
+            if isFFmpegAvailable {
+                return [.mp4, .gif, .mp3, .m4a].filter { !$0.matchesSourceExtension(ext) }
+            }
+            if isAVExportAvailable && avNativeVideoExtensions.contains(ext) {
+                return [.mp4, .m4a].filter { !$0.matchesSourceExtension(ext) }
+            }
+            return []
+        }
+        if audioExtensions.contains(ext) {
+            if isFFmpegAvailable {
+                return [.mp3, .m4a].filter { !$0.matchesSourceExtension(ext) }
+            }
+            if isAVExportAvailable {
+                return [.m4a].filter { !$0.matchesSourceExtension(ext) }
+            }
+            return []
         }
         if textExtensions.contains(ext) {
             return [.pdf]
         }
-        if videoExtensions.contains(ext) {
-            return [.m4a, .mp4].filter { $0.fileExtension != ext }
-        }
         return [.pdf]
+    }
+
+    public static func supportedTargets(for urls: [URL]) -> [ConvertibleTargetFormat] {
+        guard !urls.isEmpty else { return [.pdf] }
+        if urls.count == 1 {
+            return supportedTargets(for: urls[0])
+        }
+        var union = Set<ConvertibleTargetFormat>()
+        for url in urls {
+            for target in supportedTargets(for: url) {
+                union.insert(target)
+            }
+        }
+        let ordered = ConvertibleTargetFormat.allCases.filter { union.contains($0) }
+        return ordered.isEmpty ? [.pdf] : ordered
     }
 
     public static func convert(sourceURL: URL, to target: ConvertibleTargetFormat, outputDirectory: URL? = nil) async throws -> URL {
@@ -67,11 +181,37 @@ public enum FileConverterService {
             case .jpg:
                 try convertImage(sourceURL: sourceURL, to: outputURL, utType: UTType.jpeg.identifier, jpegQuality: 0.90)
                 return outputURL
+            case .heic:
+                do {
+                    try convertImage(sourceURL: sourceURL, to: outputURL, utType: UTType.heic.identifier, jpegQuality: 0.88)
+                    return outputURL
+                } catch {
+                    try await runCLI(
+                        executable: URL(fileURLWithPath: "/usr/bin/sips"),
+                        arguments: ["-s", "format", "heic", sourceURL.path, "--out", outputURL.path]
+                    )
+                    return outputURL
+                }
+            case .webp:
+                do {
+                    try convertImage(sourceURL: sourceURL, to: outputURL, utType: UTType.webP.identifier, jpegQuality: 0.88)
+                    return outputURL
+                } catch {
+                    if let cwebp = cwebpExecutableURL {
+                        try await runCLI(executable: cwebp, arguments: ["-q", "88", sourceURL.path, "-o", outputURL.path])
+                        return outputURL
+                    }
+                    if let ffmpeg = ffmpegExecutableURL {
+                        try await runCLI(executable: ffmpeg, arguments: ["-y", "-i", sourceURL.path, "-q:v", "85", outputURL.path])
+                        return outputURL
+                    }
+                    throw FileConverterError.unsupportedConversion("WEBP encoding unavailable (install cwebp or ffmpeg)")
+                }
             case .pdf:
                 try convertImageToPDF(sourceURL: sourceURL, to: outputURL)
                 return outputURL
             default:
-                throw FileConverterError.unsupportedConversion("图像不支持转换为 \(target.rawValue)")
+                throw FileConverterError.unsupportedConversion("Image cannot convert to \(target.pillTitle)")
             }
         }
 
@@ -80,12 +220,73 @@ public enum FileConverterService {
             return outputURL
         }
 
-        if videoExtensions.contains(ext) && (target == .m4a || target == .mp4) {
-            try await exportMedia(sourceURL: sourceURL, to: outputURL, target: target)
-            return outputURL
+        if videoExtensions.contains(ext) || audioExtensions.contains(ext) {
+            switch target {
+            case .mp4:
+                guard videoExtensions.contains(ext) else {
+                    throw FileConverterError.unsupportedConversion("Audio cannot convert to MP4")
+                }
+                if avNativeVideoExtensions.contains(ext) {
+                    do {
+                        try await exportMedia(sourceURL: sourceURL, to: outputURL, target: .mp4)
+                        return outputURL
+                    } catch {
+                        if let ffmpeg = ffmpegExecutableURL {
+                            try await runCLI(
+                                executable: ffmpeg,
+                                arguments: ["-y", "-i", sourceURL.path, "-c:v", "libx264", "-preset", "fast", "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", outputURL.path]
+                            )
+                            return outputURL
+                        }
+                        throw error
+                    }
+                }
+                guard let ffmpeg = ffmpegExecutableURL else {
+                    throw FileConverterError.unsupportedConversion("ffmpeg required for .\(ext) -> .mp4")
+                }
+                try await runCLI(
+                    executable: ffmpeg,
+                    arguments: ["-y", "-i", sourceURL.path, "-c:v", "libx264", "-preset", "fast", "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", outputURL.path]
+                )
+                return outputURL
+            case .m4a:
+                do {
+                    try await exportMedia(sourceURL: sourceURL, to: outputURL, target: .m4a)
+                    return outputURL
+                } catch {
+                    if let ffmpeg = ffmpegExecutableURL {
+                        try await runCLI(
+                            executable: ffmpeg,
+                            arguments: ["-y", "-i", sourceURL.path, "-vn", "-c:a", "aac", "-b:a", "192k", outputURL.path]
+                        )
+                        return outputURL
+                    }
+                    throw error
+                }
+            case .gif:
+                guard let ffmpeg = ffmpegExecutableURL else {
+                    throw FileConverterError.unsupportedConversion("ffmpeg required for GIF export")
+                }
+                try await runCLI(
+                    executable: ffmpeg,
+                    arguments: ["-y", "-i", sourceURL.path, "-vf", "fps=12,scale=560:-1:flags=lanczos", "-loop", "0", outputURL.path]
+                )
+                return outputURL
+            case .mp3:
+                guard let ffmpeg = ffmpegExecutableURL else {
+                    throw FileConverterError.unsupportedConversion("ffmpeg required for MP3 export")
+                }
+                try await runCLI(
+                    executable: ffmpeg,
+                    arguments: ["-y", "-i", sourceURL.path, "-vn", "-c:a", "libmp3lame", "-q:a", "2", outputURL.path]
+                )
+                return outputURL
+            default:
+                throw FileConverterError.unsupportedConversion(".\(ext) cannot convert to .\(target.fileExtension)")
+            }
         }
 
-        throw FileConverterError.unsupportedConversion("暂不支持将 .\(ext) 转换为 .\(target.fileExtension)")
+        throw FileConverterError.unsupportedConversion("Unsupported conversion: .\(ext) -> .\(target.fileExtension)")
     }
 
     private static func uniqueOutputURL(directory: URL, baseName: String, ext: String) -> URL {
@@ -187,5 +388,33 @@ public enum FileConverterService {
         }
         let fileType: AVFileType = target == .m4a ? .m4a : .mp4
         try await session.export(to: outputURL, as: fileType)
+    }
+
+    private static func runCLI(executable: URL, arguments: [String]) async throws {
+        try await Task.detached(priority: .userInitiated) {
+            let process = Process()
+            let errPipe = Pipe()
+            process.executableURL = executable
+            process.arguments = arguments
+            process.standardInput = FileHandle.nullDevice
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = errPipe
+
+            do {
+                try process.run()
+            } catch {
+                throw FileConverterError.exportFailed(error.localizedDescription)
+            }
+
+            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else {
+                let msg = String(decoding: errData, as: UTF8.self)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                throw FileConverterError.exportFailed(
+                    msg.isEmpty ? "Process exited with code \(process.terminationStatus)" : String(msg.suffix(180))
+                )
+            }
+        }.value
     }
 }

@@ -21,7 +21,7 @@ public struct WidgetsBentoView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var todosCard: some View {
+    var todosCard: some View {
         @Bindable var widgets = appState.widgets
         return VStack(alignment: .leading, spacing: 7) {
             HStack {
@@ -105,7 +105,7 @@ public struct WidgetsBentoView: View {
         .islandCard(cornerRadius: 18, tintOpacity: 0.06)
     }
 
-    private var notesCard: some View {
+    var notesCard: some View {
         @Bindable var widgets = appState.widgets
         return VStack(alignment: .leading, spacing: 6) {
             Label(L10n.widgetNotes(lang), systemImage: "note.text")
@@ -132,7 +132,7 @@ public struct WidgetsBentoView: View {
         .islandCard(cornerRadius: 18, tintOpacity: 0.06)
     }
 
-    private var shortcutsCard: some View {
+    var shortcutsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(L10n.widgetShortcuts(lang), systemImage: "command")
                 .font(.system(size: 12, weight: .semibold))
@@ -162,7 +162,7 @@ public struct WidgetsBentoView: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .islandCard(cornerRadius: 18, tintOpacity: 0.06)
     }
 

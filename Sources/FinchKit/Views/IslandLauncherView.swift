@@ -146,7 +146,10 @@ struct IslandLauncherView: View {
     }
 
     private var visibleResults: [LauncherSearchResult] {
-        completedRequest == request ? results : []
+        if completedRequest == request {
+            return results
+        }
+        return searchService.instantPriorityResults(for: request.query, scope: request.scope)
     }
 
     private var isSearching: Bool {
@@ -1388,6 +1391,12 @@ struct IslandLauncherView: View {
 
     private func openResult(_ result: LauncherSearchResult, actionID: UUID? = nil) {
         LauncherQuickLookController.shared.close()
+        if let raycastAction = result.raycastAction {
+            if !searchService.executeRaycastAction(raycastAction, onClose: onClose) {
+                failedToOpen = true
+            }
+            return
+        }
         switch result.destination {
         case .command(let command):
             onCommand(command)
